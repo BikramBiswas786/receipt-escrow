@@ -3,13 +3,25 @@
   "network": "cardano-preprod",
   "recorded": "2026-12-13",
   "repository": "https://github.com/BikramBiswas786/receipt-escrow",
-  "checks": { "command": "just test-on-chain", "total": 16, "failed": 0, "keel": ["C1", "C2", "R1", "R2", "R3", "R4", "R5", "R6", "R7"] },
+  "checks": { "command": "just test-on-chain", "total": 29, "failed": 0, "shield": ["S1", "S2", "S3", "S4", "S5", "S6"], "seal": ["C1", "C2", "R1", "R2", "R3", "R4", "R5", "R6", "R7"] },
   "script": {
     "address": "addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw",
     "appliedHash": "6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea",
     "unappliedHash": "f3156bc7e5182eccd39a9bd82c6ea9122ccbf9c8dc62d572602e3998",
     "authorizer": "payment key of the project wallet, Credential constructor 0",
     "library": "contracts-library-aiken v0.2.0 is_authorized, unmodified"
+  },
+  "shield": {
+    "address": "addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e",
+    "scriptHash": "8346eea5a8da51972543838870ecf3cc8c9489aaddc014cad12bd632",
+    "family": "6b65656c",
+    "version": 1,
+    "tx": "77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4",
+    "lovelace": "10000000",
+    "unlockAfter": 1798392267519,
+    "unlockAfterUtc": "2026-12-27T17:24:27Z",
+    "claimHash": "cb52387817c44fb87c810b8f768360cf49cd116affb66544d626df584c2d1798",
+    "note": "Preimage is not in the repository. Reference script is on this output."
   },
   "funding": {
     "tx": "e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1",

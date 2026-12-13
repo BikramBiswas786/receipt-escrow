@@ -1,8 +1,10 @@
 # Keel
 
-Keel is a Cardano lock whose claim identity is a Keccak-256 commitment. A payroll, a grant, or a treasury can sit until a date. After that date the beneficiary takes it with today's Cardano key, or the holder of the preimage takes it without that key. A later signature scheme does not force the value to be re-issued, because the lock never named the old key as its identity.
+Keel is a Cardano migration envelope. The script is parameterized by a profile: a family, an issuer, and a version. The datum must match that profile or the spend is refused. The claim identity is a Keccak-256 commitment, so the value is not named after today's signature key. After the date, the beneficiary takes it with their current Cardano key, or the holder of the preimage takes it without that key.
 
-The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0` supplies `is_authorized`, unmodified.
+This is the Cardano form of a hash-locked asset profile. It is not a lattice check. Cardano still spends with Ed25519. ContractsLibrary `is_authorized` is called unmodified, so the same envelope can sit behind a key or behind another script. This deployment uses a key.
+
+The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0`.
 
 **Team:** Bikram Biswas, solo (`BikramBiswas786`)
 
@@ -20,7 +22,16 @@ Open `http://127.0.0.1:8080/`. The page reads public preprod Koios. Set `KOIOS_U
 
 ## Preprod
 
-Same applied script. Authorizer is the project payment key. Two outputs.
+The shield is the entry. Family `6b65656c` (`keel`), version 1, issuer is the project payment key. The preimage is not in the repository. 10 tADA, closed until 2026-12-27 17:24 UTC.
+
+| | |
+| --- | --- |
+| Address | `addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e` |
+| Script hash | `8346eea5a8da51972543838870ecf3cc8c9489aaddc014cad12bd632` |
+| Transaction | [`77f97c8b…`](https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4) |
+| Claim hash | `cb52387817c44fb87c810b8f768360cf49cd116affb66544d626df584c2d1798` |
+
+The earlier seal, without the profile parameters, is still on preprod. Same authorizer. Two outputs.
 
 | | Open demonstration | Held lock |
 | --- | --- | --- |
@@ -32,8 +43,8 @@ Same applied script. Authorizer is the project payment key. Two outputs.
 
 | | |
 | --- | --- |
-| Script address | `addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw` |
-| Applied script hash | `6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea` |
+| Seal address | `addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw` |
+| Seal script hash | `6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea` |
 | Reference script | in the 5 tADA transaction |
 | Funding | [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1), 10,000 tADA |
 
@@ -41,7 +52,7 @@ Machine-readable copy: [evidence/preprod-keel.json](evidence/preprod-keel.json).
 
 ## Rules, and the check that covers each one
 
-`just test-on-chain` runs 16 checks, 0 failures. Spec: [spec/seal.md](spec/seal.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
+`just test-on-chain` runs 29 checks, 0 failures. Thirteen of those are the shield. Nine are the earlier seal, which is the same claim without the profile parameters. The other seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/seal.md](spec/seal.md) and [spec/shield.md](spec/shield.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
 
 | Rule | What it says | Check |
 | --- | --- | --- |
@@ -54,6 +65,19 @@ Machine-readable copy: [evidence/preprod-keel.json](evidence/preprod-keel.json).
 | R5 | A different key signs | `seal_refuses_wrong_key` |
 | R6 | No datum | `seal_refuses_missing_datum` |
 | R7 | Empty preimage | `seal_refuses_empty_preimage` |
+
+The shield adds the profile gate. Same accept paths, plus:
+
+| Rule | What it says | Check |
+| --- | --- | --- |
+| S1 | Key claim, datum matches family, issuer, and version | `shield_opens_by_key` |
+| S2 | Preimage claim, profile matches, no signature | `shield_opens_by_preimage` |
+| S3 | Wrong family | `shield_refuses_wrong_family` |
+| S4 | Wrong issuer | `shield_refuses_wrong_issuer` |
+| S5 | Wrong version | `shield_refuses_wrong_version` |
+| S6 | Right beneficiary, wrong authorizer | `shield_refuses_other_authorizer` |
+
+Early, wrong preimage, unsigned, other key, missing datum, and empty preimage are refused on the shield as well (`shield_refuses_*`).
 
 The generated gift card (5 checks) and the earlier deadline receipt (2 checks) still pass. They are the scaffold. Keel is the entry.
 

@@ -192,6 +192,83 @@
       ],
       "compiledCode": "5901c4010100229800aba2aba1aab9faab9eaab9dab9a48888896600264653001300700198039804000cdc3a400530070024888966002600460106ea800e26466453001159800980098059baa002899194c004dd618081808800cc040c038dd5180818071baa3010001980818071baa004488966002601460206ea800a2b3001337126eb4c04cc050c050c044dd50009bad301330113754005159800980318081baa00c8992cc004cc004010dd7180a180a98091baa0028acc004c01cc044dd500bc4cc004010dd7180a18091baa017899198008009bab30150072259800800c528456600266ebc064c04cc0580062946266004004602e002809101520208a50404044646600200200644b30010018a508acc004cdc79bae30170010038a51899801001180c000a026405913371e6f1cdd7180998089baa00c375c602660226ea800500f4528201e8b201e180800098079807980798079807980798061baa0048b201498059baa0079807001a444b300130040028acc004c03cdd5005400e2c80822b30013008002899192cc004c05000a00b1640486eb8c048004c03cdd500545900d201a180618068009b8748000c024dd5001c590070c01c004c00cdd5003c52689b2b20021",
       "hash": "f3156bc7e5182eccd39a9bd82c6ea9122ccbf9c8dc62d572602e3998"
+    },
+    {
+      "title": "shield.shield.spend",
+      "datum": {
+        "title": "datum",
+        "schema": {
+          "$ref": "#/definitions/shield~1Envelope"
+        }
+      },
+      "redeemer": {
+        "title": "redeemer",
+        "schema": {
+          "$ref": "#/definitions/shield~1Claim"
+        }
+      },
+      "parameters": [
+        {
+          "title": "authorizer",
+          "schema": {
+            "$ref": "#/definitions/cardano~1address~1Credential"
+          }
+        },
+        {
+          "title": "family",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "issuer",
+          "schema": {
+            "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+          }
+        },
+        {
+          "title": "version",
+          "schema": {
+            "$ref": "#/definitions/Int"
+          }
+        }
+      ],
+      "compiledCode": "590226010100222229800aba2aba1aab9faab9eaab9dab9a9bae0049bae0039bad00248888888896600264653001300a00198051805800cdc3a4005300a0024888966002600460166ea800e26466453001159800980098071baa002899194c004dd61809980a000cc04cc044dd5180998089baa3013001980998089baa004488966002601460266ea800a2b30015980099b8f375c602c60286ea80040462b30013371e6eb8c058c05cc050dd500080844cdc39bad3016301730173014375400201f14a080922941012456600266e24dd6980b180b980b980b980b980b980a1baa001375a602c60286ea800a2b300130063013375401913259800998008021bae30173018301830183018301537540051598009803980a1baa01d8998008021bae30173015375403b132330010013756603000e44b30010018a508acc004cdd780f980b180c800c528c4cc008008c0680050152030404d14a0809888c8cc00400400c896600200314a115980099b8f375c603400200714a3133002002301b001405880ca266e3cde39bae3016301437540186eb8c058c05cc05cc05cc050dd5000a0248a50404914a080922c80906026002602460246024602460246024601e6ea80122c806a601c6ea801e60220069112cc004c01000a2b3001301237540150038b20268acc004c02000a26464b30013017002802c590151bae3015001301237540151640408080601e60200026e1d2000300c3754007164028300a00130063754015149a26cac8021",
+      "hash": "ee3d9cc165b915806fe34104b38abaf77cb48cd8e899abf65a051da6"
+    },
+    {
+      "title": "shield.shield.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "parameters": [
+        {
+          "title": "authorizer",
+          "schema": {
+            "$ref": "#/definitions/cardano~1address~1Credential"
+          }
+        },
+        {
+          "title": "family",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "issuer",
+          "schema": {
+            "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+          }
+        },
+        {
+          "title": "version",
+          "schema": {
+            "$ref": "#/definitions/Int"
+          }
+        }
+      ],
+      "compiledCode": "590226010100222229800aba2aba1aab9faab9eaab9dab9a9bae0049bae0039bad00248888888896600264653001300a00198051805800cdc3a4005300a0024888966002600460166ea800e26466453001159800980098071baa002899194c004dd61809980a000cc04cc044dd5180998089baa3013001980998089baa004488966002601460266ea800a2b30015980099b8f375c602c60286ea80040462b30013371e6eb8c058c05cc050dd500080844cdc39bad3016301730173014375400201f14a080922941012456600266e24dd6980b180b980b980b980b980b980a1baa001375a602c60286ea800a2b300130063013375401913259800998008021bae30173018301830183018301537540051598009803980a1baa01d8998008021bae30173015375403b132330010013756603000e44b30010018a508acc004cdd780f980b180c800c528c4cc008008c0680050152030404d14a0809888c8cc00400400c896600200314a115980099b8f375c603400200714a3133002002301b001405880ca266e3cde39bae3016301437540186eb8c058c05cc05cc05cc050dd5000a0248a50404914a080922c80906026002602460246024602460246024601e6ea80122c806a601c6ea801e60220069112cc004c01000a2b3001301237540150038b20268acc004c02000a26464b30013017002802c590151bae3015001301237540151640408080601e60200026e1d2000300c3754007164028300a00130063754015149a26cac8021",
+      "hash": "ee3d9cc165b915806fe34104b38abaf77cb48cd8e899abf65a051da6"
     }
   ],
   "definitions": {
@@ -329,6 +406,64 @@
           "dataType": "constructor",
           "index": 0,
           "fields": [
+            {
+              "title": "claim_hash",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "beneficiary",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            },
+            {
+              "title": "unlock_after",
+              "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
+    },
+    "shield/Claim": {
+      "title": "Claim",
+      "anyOf": [
+        {
+          "title": "ByKey",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": []
+        },
+        {
+          "title": "ByPreimage",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": [
+            {
+              "$ref": "#/definitions/ByteArray"
+            }
+          ]
+        }
+      ]
+    },
+    "shield/Envelope": {
+      "title": "Envelope",
+      "description": "The migration envelope. The profile is the family, the issuer, and the\n version. All three are parameters of the script, and the datum must match\n them. The claim itself is still a Keccak-256 commitment, so the value is\n not named after today's signature scheme.",
+      "anyOf": [
+        {
+          "title": "Envelope",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "family",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "issuer",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            },
+            {
+              "title": "version",
+              "$ref": "#/definitions/Int"
+            },
             {
               "title": "claim_hash",
               "$ref": "#/definitions/ByteArray"

@@ -21,7 +21,7 @@ cd receipt-escrow
 just test-on-chain
 ```
 
-Expected last line: `16 checks, 0 errors, 0 warnings`.
+Expected last line: `29 checks, 0 errors, 0 warnings`.
 
 The nine Keel checks are named in the [README](../README.md) table. C1 and C2 accept. R1 through R7 refuse. A refusal that starts passing is a real finding.
 

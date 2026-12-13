@@ -31,13 +31,15 @@
   <main>
     <div class="eyebrow">Cardano preprod · cardano-init · ContractsLibrary</div>
     <h1>Keel</h1>
-    <p>A lock whose claim is a Keccak-256 commitment, not today's signature key. After the date, the beneficiary takes it with their current Cardano key, or the holder of the preimage takes it without that key.</p>
-    <p>Cardano still spends with Ed25519. Keel does not verify a lattice signature. It keeps the locked value from being named after a key a later scheme will retire.</p>
+    <p>A migration envelope. The script is parameterized by a profile: family, issuer, and version. The datum must match that profile. The claim is a Keccak-256 commitment, not today's signature key.</p>
+    <p>Cardano still spends with Ed25519. Keel does not verify a lattice signature. ContractsLibrary <code>is_authorized</code> is called unmodified.</p>
 
     <div class="card">
-      <div class="row"><span class="k">Script</span><span class="mono" id="script">addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw</span></div>
-      <div class="row"><span class="k">Applied hash</span><span class="mono">6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea</span></div>
-      <div class="row"><span class="k">Checks</span><span class="ok">16 passed, 0 failed. C1–C2 accept. R1–R7 refuse.</span></div>
+      <div class="row"><span class="k">Shield</span><span class="mono" id="shield">addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e</span></div>
+      <div class="row"><span class="k">Profile</span><span>family keel · version 1 · issuer is the project key</span></div>
+      <div class="row"><span class="k">Held</span><span>10 tADA until 27 Dec 2026, 17:24 UTC. Preimage is not published.</span></div>
+      <div class="row"><span class="k">Tx</span><span class="mono"><a href="https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4">77f97c8b…f6f4</a></span></div>
+      <div class="row"><span class="k">Checks</span><span class="ok">29 passed. Profile refusals are S3, S4, S5.</span></div>
     </div>
 
     <button type="button" id="go">Read preprod</button>
@@ -64,7 +66,7 @@
       <li>Press Read preprod. The call is public Koios. No key.</li>
       <li>Confirm the script address holds both amounts.</li>
       <li>Open either transaction. The datum's first field is the claim hash.</li>
-      <li>Developers: <span class="mono">just test-on-chain</span> must end with 16 checks, 0 errors.</li>
+      <li>Developers: <span class="mono">just test-on-chain</span> must end with 29 checks, 0 errors.</li>
     </ol>
     <p>The page cannot spend. The held preimage is not published. Nothing here moves mainnet ADA.</p>
 
@@ -82,7 +84,7 @@
     <pre id="raw">Live read has not run yet.</pre>
   </main>
   <script>
-    const script = document.getElementById("script").textContent.trim();
+    const script = document.getElementById("shield").textContent.trim();
     async function post(path, body) {
       const res = await fetch("https://preprod.koios.rest/api/v1/" + path, {
         method: "POST",

@@ -6,7 +6,7 @@ This is a review by the author against the spec. It is not an external audit, an
 
 The spend validator in `on-chain/validators/seal.ak`, the applied preprod script, and the two locked outputs in `evidence/preprod-keel.json`.
 
-`just test-on-chain` on 13 Dec 2026: 16 checks, 0 failures. Nine of those are Keel. C1, C2, R1 through R7 each have a check. The other seven are the cardano-init gift card and the earlier deadline receipt. They are not the product.
+`just test-on-chain` on 13 Dec 2026: 29 checks, 0 failures. Thirteen are the shield (family, issuer, version, authorizer). Nine are the earlier seal. The other seven are the cardano-init gift card and the scaffold deadline receipt.
 
 ## Findings, in the order a reviewer will ask
 
