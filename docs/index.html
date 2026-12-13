@@ -36,54 +36,54 @@
   <header>
     <div class="eyebrow">Cardano preprod · cardano-init · ContractsLibrary</div>
     <h1>Keel</h1>
-    <p class="lede">A lock whose identity is a profile and a Keccak-256 commitment, not today's signature key. After the date, the beneficiary takes it with their current Cardano key, or the holder of the preimage takes it without that key.</p>
-    <p><span class="pill">29 checks</span><span class="pill">3 preprod locks</span><span class="pill">solo</span></p>
+    <p class="lede">A lock whose identity is a Keccak-256 commitment, not today's signature key. After the date, the beneficiary's key or the preimage can spend it, and both must pay the beneficiary named in the datum. A copier who sees the preimage cannot choose a new address.</p>
+    <p><span class="pill">37 checks</span><span class="pill">output bound</span><span class="pill">no fee</span></p>
   </header>
   <main>
     <div class="grid">
       <div class="card">
         <h2>Shield, the entry</h2>
-        <div class="row"><span class="muted">Address</span><span class="mono" id="shield">addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e</span></div>
-        <div class="row"><span class="muted">Profile</span><span>family keel · version 1 · project key</span></div>
-        <div class="row"><span class="muted">Held</span><span>10 tADA until 27 Dec 2026, 17:24 UTC</span></div>
-        <div class="row"><span class="muted">Tx</span><span class="mono"><a href="https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4">77f97c8b…f6f4</a></span></div>
+        <div class="row"><span class="muted">Address</span><span class="mono" id="shield">addr_test1wqaevlqwhs0vudkzd0z9rwsgfj899ha7ndl6e7u44xm97fcrg92wq</span></div>
+        <div class="row"><span class="muted">Profile</span><span>family keel · version 1 · one script per authorizer</span></div>
+        <div class="row"><span class="muted">Held</span><span>15 tADA until 27 Dec 2026, 19:27 UTC</span></div>
+        <div class="row"><span class="muted">Tx</span><span class="mono"><a href="https://preprod.cardanoscan.io/transaction/e4936ea0ee1a6f74f77734d9ef839cc76d03da1ccda1b2539ed8ea6572eb3360">e4936ea0…3360</a></span></div>
         <div class="row"><span class="muted">Preimage</span><span class="ok">not in the repository</span></div>
       </div>
       <div class="card">
         <h2>What it refuses</h2>
-        <p class="muted" style="margin:.2rem 0 .6rem">Wrong family, wrong issuer, wrong version, early claim, wrong preimage, unsigned key, other key, missing datum. Each is a named check.</p>
-        <p class="ok" style="margin:0">just test-on-chain · 29 checks · 0 failed</p>
+        <p class="muted" style="margin:.2rem 0 .6rem">Wrong address, short payment, split, kept token, empty family, wrong issuer, version 0, early claim, wrong preimage. Each is a named check.</p>
+        <p class="ok" style="margin:0">just test-on-chain · 37 checks · 0 failed</p>
       </div>
     </div>
 
     <p><button type="button" id="go">Read preprod</button></p>
     <div id="live" class="card" hidden></div>
 
-    <h2>The three locks</h2>
+    <h2>The current locks</h2>
     <table>
-      <thead><tr><th></th><th>Shield</th><th>Seal, held</th><th>Seal, open</th></tr></thead>
+      <thead><tr><th></th><th>Shield, the entry</th><th>Seal</th></tr></thead>
       <tbody>
-        <tr><td>Amount</td><td>10 tADA</td><td>20 tADA</td><td>5 tADA</td></tr>
-        <tr><td>Opens</td><td>27 Dec, 17:24</td><td>27 Dec, 17:14</td><td>already</td></tr>
-        <tr><td>Profile gate</td><td>yes</td><td>no</td><td>no</td></tr>
-        <tr><td>Preimage</td><td>unpublished</td><td>unpublished</td><td>in the tests</td></tr>
+        <tr><td>Amount</td><td>15 tADA</td><td>20 tADA</td></tr>
+        <tr><td>Opens</td><td>27 Dec, 19:27 UTC</td><td>27 Dec, 19:28 UTC</td></tr>
+        <tr><td>Output bound</td><td>yes</td><td>yes</td></tr>
+        <tr><td>Preimage</td><td>unpublished</td><td>unpublished</td></tr>
         <tr>
           <td>Tx</td>
-          <td><a href="https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4">77f97c8b</a></td>
-          <td><a href="https://preprod.cardanoscan.io/transaction/e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee">e9741592</a></td>
-          <td><a href="https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6">51c55bdc</a></td>
+          <td><a href="https://preprod.cardanoscan.io/transaction/e4936ea0ee1a6f74f77734d9ef839cc76d03da1ccda1b2539ed8ea6572eb3360">e4936ea0</a></td>
+          <td><a href="https://preprod.cardanoscan.io/transaction/0df998dd9ca5c7e52a32e5e426b94f3f1334a9fb6f65253fe62cf341ae874581">0df998dd</a></td>
         </tr>
       </tbody>
     </table>
+    <p class="muted">Earlier locks at the old addresses do not bind the output. They are not this script. Do not reveal a preimage against them.</p>
 
     <h2>How a claim works</h2>
     <div class="card">
       <p style="margin:.2rem 0"><b>By key.</b> After the date, the beneficiary signs and ContractsLibrary <code>is_authorized</code> accepts the authorizer. The authorizer is a parameter, so the same script can sit behind a key or behind another script. This deployment uses a key.</p>
-      <p style="margin:.2rem 0"><b>By preimage.</b> Reveal the bytes whose Keccak-256 is the claim hash. The script does not ask for the old key. That is the path that survives a later signature scheme.</p>
+      <p style="margin:.2rem 0"><b>By preimage.</b> Reveal the bytes whose Keccak-256 is the claim hash. The script still pays the beneficiary in the datum. A mempool observer who copies the redeemer and changes the address is refused.</p>
     </div>
 
     <h2>What this is not</h2>
-    <p class="muted">Not a lattice check. Not ML-DSA. Cardano still spends with Ed25519, and the Aiken proof is elliptic-curve. Not mainnet. Not an external audit. The commitment is the part that does not have to be re-issued.</p>
+    <p class="muted">Not a lattice check. Not ML-DSA. The key path is Ed25519, and after the date that path is enough. The hash does not make the lock post-quantum. Not a protocol fee. Not mainnet. Not an external audit.</p>
 
     <h2>Code</h2>
     <p><a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. The slug is the cardano-init name. Spec <span class="mono">spec/shield.md</span>. Evidence <span class="mono">evidence/preprod-keel.json</span>. Ten-minute path <span class="mono">docs/TRY.md</span>.</p>

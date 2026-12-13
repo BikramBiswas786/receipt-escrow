@@ -4,26 +4,34 @@ This is a review by the author against the spec. It is not an external audit, an
 
 ## What was checked
 
-The spend validator in `on-chain/validators/seal.ak`, the applied preprod script, and the two locked outputs in `evidence/preprod-keel.json`.
+`on-chain/validators/shield.ak`, `on-chain/validators/seal.ak`, and the preprod locks in `evidence/preprod-keel.json`.
 
-`just test-on-chain` on 13 Dec 2026: 29 checks, 0 failures. Thirteen are the shield (family, issuer, version, authorizer). Nine are the earlier seal. The other seven are the cardano-init gift card and the scaffold deadline receipt.
+`just test-on-chain` on 13 Dec 2026, after the output check: 37 checks, 0 failures. Twenty are the shield. Ten are the seal. Seven are the cardano-init gift card and the scaffold deadline receipt.
 
-## Findings, in the order a reviewer will ask
+## What changed after the first preprod locks
 
-1. The preimage path ignores the beneficiary. That is specified (C2). Anyone who learns the preimage can claim after the date. The held lock's preimage is not in the repository. The 5 tADA output uses the test string `migration-seal`, so that output is a public demonstration, not a secured position.
+The first shield and the first seal did not read `tx.outputs`. A preimage in the mempool could be copied into a transaction that paid the copier. Those UTxOs are still on preprod. They are listed in the evidence file as previous, and they are not the entry.
 
-2. The script does not check outputs. A successful spend can pay anyone. There is no "repay the lender first" rule, because Keel is not a loan. A stream or a partial withdraw would be a different validator.
+The current validators refuse that copy. `releases_to` requires the script input's lovelace, and every other token on it, on outputs whose payment credential is the beneficiary. The checks are `shield_refuses_preimage_to_other`, `shield_refuses_short_pay`, `shield_refuses_split_away`, `shield_refuses_key_redirect`, `shield_refuses_kept_token`, and `seal_refuses_preimage_redirect`.
 
-3. Two Keel inputs in one transaction are checked separately, each against its own datum. There is no shared "batch price". Do not describe this as a batcher.
+Family, issuer, and version are no longer script parameters. One authorizer, one script hash. An empty family, a version below 1, and an issuer that is not the authorizer key are refused. A different non-empty family is a label, and `shield_opens_with_other_family_label` records that.
 
-4. `unlock_after` is compared to the validity lower bound in POSIX milliseconds. A transaction with no finite lower bound fails the `expect`. That is R-adjacent: an omitted bound is a refusal, covered by the crash of that `expect`, not by its own named check.
+The 0.5% price in an earlier draft was never collected by the script. It has been removed from the pitch and the README.
 
-5. The authorizer is a compile-time parameter. Rotating it means a new script address and a new lock. The live parameter is a single payment key, not an M-of-N script. ContractsLibrary can take a script credential. This deployment does not.
+## What is still true, and is not fixed by the payout
 
-6. Keccak-256 is available as an Aiken builtin and costs more than Blake2b-256. It was chosen because the commitment then matches the hash a migration desk already uses off Cardano. It does not make the ledger post-quantum.
+1. `ByKey` is Ed25519. After `unlock_after`, a forgery of the beneficiary key spends the output. The hash path does not close that path. An OR takes the security of the weaker branch. Keccak-256 does not make this post-quantum.
 
-7. The reference script sits on the 5 tADA output. The 20 tADA output does not repeat it. A later spend can reference the first output.
+2. The payout binds the destination to the beneficiary key. It does not bind it to a key the forger does not have. A quantum forgery of that key receives the funds at that address and spends them next.
+
+3. The authorizer on preprod is one payment key, not an M-of-N script. Rotating it is a new script address.
+
+4. A script-credential authorizer does not also pin `datum.issuer`, because a script hash is not a verification key. This deployment does not use that branch.
+
+5. Two inputs in one transaction are checked separately. There is no batch price.
+
+6. `unlock_after` is compared to a finite validity lower bound, in POSIX milliseconds. A transaction with no finite lower bound fails the `expect`.
 
 ## Not claimed
 
-No mainnet deployment. No third-party audit. No formal proof in Lean. No property tests beyond the nine unit checks. The devnet path from cardano-init is in the scaffold and was not the preprod evidence.
+No mainnet deployment. No third-party audit. No lattice verification. No protocol fee. The earlier locks are not this validator.

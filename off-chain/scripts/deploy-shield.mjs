@@ -6,6 +6,7 @@ import {
   KoiosProvider,
   MeshTxBuilder,
   MeshWallet,
+  applyParamsToScript,
   mConStr0,
   resolvePaymentKeyHash,
   resolvePlutusScriptAddress,
@@ -22,7 +23,9 @@ const wallet = new MeshWallet({
 });
 const address = await wallet.getChangeAddress();
 const paymentHash = resolvePaymentKeyHash(address);
-const applied = readFileSync("/tmp/shield-spend.hex", "utf8").trim();
+const bp = JSON.parse(readFileSync(new URL("../../blueprint/plutus.json", import.meta.url), "utf8"));
+const compiled = bp.validators.find((v) => v.title === "shield.shield.spend").compiledCode;
+const applied = applyParamsToScript(compiled, [mConStr0([paymentHash])]);
 const scriptHash = resolveScriptHash(applied, "V3");
 const scriptAddress = resolvePlutusScriptAddress({ code: applied, version: "V3" }, 0);
 const preimage = randomBytes(32);
@@ -31,10 +34,11 @@ const unlockAfter = Date.now() + 14 * 24 * 60 * 60 * 1000;
 const family = "6b65656c";
 const datum = mConStr0([family, paymentHash, 1, claimHash, paymentHash, unlockAfter]);
 const utxos = await wallet.getUtxos();
+if (!utxos.length) throw new Error("wallet has no UTxOs");
 const collateral = utxos[0];
 const tx = new MeshTxBuilder({ fetcher: provider, submitter: provider, network: "preprod" });
 const unsigned = await tx
-  .txOut(scriptAddress, [{ unit: "lovelace", quantity: "10000000" }])
+  .txOut(scriptAddress, [{ unit: "lovelace", quantity: "15000000" }])
   .txOutInlineDatumValue(datum)
   .txOutReferenceScript(applied, "V3")
   .changeAddress(address)
@@ -56,8 +60,13 @@ const record = {
   issuer: paymentHash,
   claimHash,
   unlockAfter,
-  lockedLovelace: "10000000",
+  lockedLovelace: "15000000",
   txHash,
+  parameter: "authorizer only",
 };
-writeFileSync("/tmp/receipt-secrets/shield-lock.json", JSON.stringify({ ...record, preimage: bytesToHex(preimage) }, null, 2), { mode: 0o600 });
+writeFileSync(
+  "/tmp/receipt-secrets/shield-lock.json",
+  JSON.stringify({ ...record, preimage: bytesToHex(preimage) }, null, 2),
+  { mode: 0o600 },
+);
 console.log(JSON.stringify(record, null, 2));

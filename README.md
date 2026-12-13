@@ -1,8 +1,8 @@
 # Keel
 
-Keel is a Cardano migration envelope. The script is parameterized by a profile: a family, an issuer, and a version. The datum must match that profile or the spend is refused. The claim identity is a Keccak-256 commitment, so the value is not named after today's signature key. After the date, the beneficiary takes it with their current Cardano key, or the holder of the preimage takes it without that key.
+Keel is a Cardano migration envelope. One script per authorizer. Family and version are fields of the datum, not script parameters, so a new label does not mint a new script hash. The claim is a Keccak-256 commitment. After the date, the beneficiary's current key or the preimage can spend, and both paths must pay the beneficiary named in the datum. A transaction that reveals the preimage and pays someone else is refused.
 
-This is the Cardano form of a hash-locked asset profile. It is not a lattice check. Cardano still spends with Ed25519. ContractsLibrary `is_authorized` is called unmodified, so the same envelope can sit behind a key or behind another script. This deployment uses a key.
+This is not a lattice check. The key path is Ed25519. An OR with a hash does not raise that path above Ed25519. Forging the beneficiary key still spends the output, to the beneficiary address that key controls. ContractsLibrary `is_authorized` is called unmodified. This deployment uses a key. There is no protocol fee.
 
 The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0`.
 
@@ -22,42 +22,43 @@ Open `http://127.0.0.1:8080/`. The page reads public preprod Koios. Set `KOIOS_U
 
 ## Preprod
 
-The shield is the entry. Family `6b65656c` (`keel`), version 1, issuer is the project payment key. The preimage is not in the repository. 10 tADA, closed until 2026-12-27 17:24 UTC.
+The entry is the shield deployed after the output check. Family `6b65656c` (`keel`) and version 1 are datum labels on that one script. The issuer is the authorizer, which is the project payment key. The preimage is not in the repository. 15 tADA, closed until 2026-12-27 19:27 UTC.
 
 | | |
 | --- | --- |
-| Address | `addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e` |
-| Script hash | `8346eea5a8da51972543838870ecf3cc8c9489aaddc014cad12bd632` |
-| Transaction | [`77f97c8b…`](https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4) |
-| Claim hash | `cb52387817c44fb87c810b8f768360cf49cd116affb66544d626df584c2d1798` |
+| Address | `addr_test1wqaevlqwhs0vudkzd0z9rwsgfj899ha7ndl6e7u44xm97fcrg92wq` |
+| Applied script hash | `3b967c0ebc1ece36c26bc451ba084c8e52dfbe9b7facfb95a9b65f27` |
+| Transaction | [`e4936ea0…`](https://preprod.cardanoscan.io/transaction/e4936ea0ee1a6f74f77734d9ef839cc76d03da1ccda1b2539ed8ea6572eb3360) |
+| Claim hash | `d6649790221c23af4250de8b4158d455a723f3d32d84676e063277f771d85bd8` |
+| Parameter | authorizer only |
 
-The earlier seal, without the profile parameters, is still on preprod. Same authorizer. Two outputs.
+The seal, same payout rule, no profile fields, is a second lock on its own script. 20 tADA, closed until 2026-12-27 19:28 UTC. Preimage is not in the repository.
 
-| | Open demonstration | Held lock |
+| | |
+| --- | --- |
+| Address | `addr_test1wprtsz2tqyw63djl9ypgrv2a79j6297lzyn63cgeaf0sg6s3acrh9` |
+| Applied script hash | `46b8094b011da8b65f290281b15df165a517df1127a8e119ea5f046a` |
+| Transaction | [`0df998dd…`](https://preprod.cardanoscan.io/transaction/0df998dd9ca5c7e52a32e5e426b94f3f1334a9fb6f65253fe62cf341ae874581) |
+| Claim hash | `2c00b1739383258f6234cab7b6ac4511223b20a14530c40337a76aa24e2705fa` |
+
+Locks made before this spend rule do not bind the output. They are not the entry. Do not spend them by revealing a preimage in a public mempool.
+
+| | What it was | Transaction |
 | --- | --- | --- |
-| Purpose | The preimage is the test string, so anyone can see the claim hash match | Preimage is not in this repository |
-| Locked | 5 tADA | 20 tADA |
-| Opens | already open (`unlock_after = 0`) | 2026-12-27 17:14 UTC |
-| Claim hash | `df6bb581ae48ea3b3624f8958e3c2e1766af40597af33fd4a92c702cf2bcd2ff` | `f18cb576db6171abbdf669795798666d8970c21cc37c29f280954d647f21efd5` |
-| Transaction | [`51c55bdc…`](https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6) | [`e9741592…`](https://preprod.cardanoscan.io/transaction/e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee) |
+| Shield, four parameters | 10 tADA, output not bound | [`77f97c8b…`](https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4) |
+| Seal, open demo | 5 tADA, preimage is the test string | [`51c55bdc…`](https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6) |
+| Seal, held | 20 tADA, output not bound | [`e9741592…`](https://preprod.cardanoscan.io/transaction/e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee) |
 
-| | |
-| --- | --- |
-| Seal address | `addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw` |
-| Seal script hash | `6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea` |
-| Reference script | in the 5 tADA transaction |
-| Funding | [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1), 10,000 tADA |
-
-Machine-readable copy: [evidence/preprod-keel.json](evidence/preprod-keel.json).
+Funding: [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1), 10,000 tADA. Machine-readable copy: [evidence/preprod-keel.json](evidence/preprod-keel.json).
 
 ## Rules, and the check that covers each one
 
-`just test-on-chain` runs 29 checks, 0 failures. Thirteen of those are the shield. Nine are the earlier seal, which is the same claim without the profile parameters. The other seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/seal.md](spec/seal.md) and [spec/shield.md](spec/shield.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
+`just test-on-chain` runs 37 checks, 0 failures. Twenty are the shield. Ten are the seal. Seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/seal.md](spec/seal.md) and [spec/shield.md](spec/shield.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
 
 | Rule | What it says | Check |
 | --- | --- | --- |
-| C1 | Key claim at or after the deadline, beneficiary signed, authorizer accepted | `seal_opens_by_key_after_deadline` |
-| C2 | Preimage claim at or after the deadline, hash matches, no signature | `seal_opens_by_preimage` |
+| C1 | Key claim at or after the deadline, beneficiary signed, authorizer accepted, value paid to the beneficiary | `seal_opens_by_key_after_deadline` |
+| C2 | Preimage claim at or after the deadline, hash matches, value paid to the beneficiary | `seal_opens_by_preimage` |
 | R1 | Key claim before the deadline | `seal_refuses_early_key` |
 | R2 | Preimage claim before the deadline | `seal_refuses_early_preimage` |
 | R3 | Wrong preimage | `seal_refuses_wrong_preimage` |
@@ -65,35 +66,41 @@ Machine-readable copy: [evidence/preprod-keel.json](evidence/preprod-keel.json).
 | R5 | A different key signs | `seal_refuses_wrong_key` |
 | R6 | No datum | `seal_refuses_missing_datum` |
 | R7 | Empty preimage | `seal_refuses_empty_preimage` |
-
-The shield adds the profile gate. Same accept paths, plus:
+| R8 | Preimage pays a different address | `seal_refuses_preimage_redirect` |
 
 | Rule | What it says | Check |
 | --- | --- | --- |
-| S1 | Key claim, datum matches family, issuer, and version | `shield_opens_by_key` |
-| S2 | Preimage claim, profile matches, no signature | `shield_opens_by_preimage` |
-| S3 | Wrong family | `shield_refuses_wrong_family` |
-| S4 | Wrong issuer | `shield_refuses_wrong_issuer` |
-| S5 | Wrong version | `shield_refuses_wrong_version` |
-| S6 | Right beneficiary, wrong authorizer | `shield_refuses_other_authorizer` |
+| S1 | Key claim, issuer is the authorizer, value paid to the beneficiary | `shield_opens_by_key` |
+| S2 | Preimage claim, hash matches, value paid to the beneficiary, no signature | `shield_opens_by_preimage` |
+| S3 | A different non-empty family is only a label. It does not change the script | `shield_opens_with_other_family_label` |
+| S4 | Empty family | `shield_refuses_empty_family` |
+| S5 | Issuer is not the authorizer key | `shield_refuses_wrong_issuer` |
+| S6 | Version 0 | `shield_refuses_version_zero` |
+| S7 | Right beneficiary, wrong authorizer | `shield_refuses_other_authorizer` |
+| S8 | Preimage pays someone else | `shield_refuses_preimage_to_other` |
+| S9 | Preimage pays the beneficiary too little | `shield_refuses_short_pay` |
+| S10 | Preimage splits the value away from the beneficiary | `shield_refuses_split_away` |
+| S11 | Key path pays someone else | `shield_refuses_key_redirect` |
+| S12 | Preimage pays the lovelace and keeps a native token | `shield_refuses_kept_token` |
+| S13 | Preimage pays the lovelace and the token | `shield_opens_when_token_is_paid` |
 
 Early, wrong preimage, unsigned, other key, missing datum, and empty preimage are refused on the shield as well (`shield_refuses_*`).
 
 The generated gift card (5 checks) and the earlier deadline receipt (2 checks) still pass. They are the scaffold. Keel is the entry.
 
-## The desk
+## Price
 
-0.5% of locked value, 2 ADA floor, paid by the locker. A 50,000 ADA payroll is 250 ADA. An enterprise that wants the parameter, the datum, and an evidence pack for its own reviewer pays a setup fee on top. The script does not change. Pitch: [pitch.md](pitch.md).
+None. The script does not charge a fee. The 0.5% figure that was in an earlier draft of this file was not enforced on-chain, and it has been removed.
 
 ## What this is not
 
-Not a lattice signature check. Not a claim that Cardano is post-quantum. Cardano still spends with Ed25519, and the Aiken proof is an elliptic-curve zk proof. Keel does not verify ML-DSA. The commitment is the part that survives a later key scheme. Not mainnet. Not an external audit.
+Not a lattice signature check. Not a claim that Cardano is post-quantum. The key path is Ed25519, and after the date that path is enough. Keccak-256 on the other path does not protect the key path. Not mainnet. Not an external audit. Not a protocol fee.
 
 ## Commands
 
 ```bash
 just build          # on-chain first, so the blueprint exists
-just test           # 16 on-chain checks, then the MeshJS unit tests
+just test           # on-chain checks, then the MeshJS unit tests
 just frontend       # docs/ on port 8080, public preprod Koios
 ```
 
@@ -104,7 +111,8 @@ Unapplied blueprint hashes, from `blueprint/plutus.json`:
 | `giftcard.gift_card` | `876dbae38b2798316a0e0286c927477721d3cf0d8d035069a1964779` |
 | `giftcard.redeem` | `8852c93eced77bf2f47bf8dcfae478e32556b98df0533235f8cf7655` |
 | `receipt.receipt` | `80f0c421e3039808618426135ffde5a5818dc3b77e6d772b440b45db` |
-| `seal.seal` | `f3156bc7e5182eccd39a9bd82c6ea9122ccbf9c8dc62d572602e3998` |
+| `seal.seal` | `b95fdf638c728e07a6466b045283c4b98f8246a5cd002b5311722628` |
+| `shield.shield` | `94aa4d5d2fde62d81c261477a343efd8b79b8637cd9173c1396e5709` |
 
 ## Layout
 

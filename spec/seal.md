@@ -23,20 +23,22 @@ A record, constructor 0, three fields.
 - Validity lower bound is finite and at least `unlock_after`.
 - `beneficiary` is in `extra_signatories`.
 - `is_authorized(authorizer, extra_signatories, withdrawals)` holds.
+- The script input's value is paid to `beneficiary`, by the same rule as the shield.
 
-`ByPreimage(bytes)`. Both of the following.
+`ByPreimage(bytes)`. All of the following.
 
 - The same time check.
 - `keccak_256(bytes) == claim_hash`.
+- The same payout. The preimage does not ask for the beneficiary key, and it does not choose the destination.
 
-The preimage path does not ask for the beneficiary key. That is the migration path. The fee-paying transaction still needs some key, because the ledger does. The script does not.
+The fee-paying transaction still needs some key, because the ledger does. The script does not require that key on this path.
 
 ## Accept
 
 | Id | Rule |
 | --- | --- |
-| C1 | `ByKey` at or after `unlock_after`, beneficiary signed, authorizer accepted |
-| C2 | `ByPreimage` at or after `unlock_after`, digest equals `claim_hash` |
+| C1 | `ByKey` at or after `unlock_after`, beneficiary signed, authorizer accepted, value paid to the beneficiary |
+| C2 | `ByPreimage` at or after `unlock_after`, digest equals `claim_hash`, value paid to the beneficiary |
 
 ## Refuse
 
@@ -49,13 +51,12 @@ The preimage path does not ask for the beneficiary key. That is the migration pa
 | R5 | `ByKey` and a different key signed |
 | R6 | the output has no datum |
 | R7 | the preimage is empty, unless that empty string was actually committed |
+| R8 | `ByPreimage` pays a different address |
 
 Each row is one check in `on-chain/validators/seal.ak`. `just test-on-chain` is the run.
 
 ## What the script does not do
 
-It does not constrain the outputs. Once a path succeeds, the spender chooses where the value goes. That is a claim, not a stream.
+It pays the beneficiary named in the datum. It does not let the spender choose another address. It does not stream, and it does not keep a continuing datum. The whole output is spent.
 
-It does not check a second signature scheme. Keccak-256 is a commitment. It is not ML-DSA, and it is not a substitute for the ledger's Ed25519 witnesses.
-
-It does not keep a continuing datum. The whole output is spent.
+It does not check a second signature scheme. Keccak-256 is a commitment. It is not ML-DSA, and it is not a substitute for the ledger's Ed25519 witnesses. The key path remains Ed25519.

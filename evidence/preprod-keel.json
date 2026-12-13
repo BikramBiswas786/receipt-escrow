@@ -3,50 +3,73 @@
   "network": "cardano-preprod",
   "recorded": "2026-12-13",
   "repository": "https://github.com/BikramBiswas786/receipt-escrow",
-  "checks": { "command": "just test-on-chain", "total": 29, "failed": 0, "shield": ["S1", "S2", "S3", "S4", "S5", "S6"], "seal": ["C1", "C2", "R1", "R2", "R3", "R4", "R5", "R6", "R7"] },
-  "script": {
-    "address": "addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw",
-    "appliedHash": "6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea",
-    "unappliedHash": "f3156bc7e5182eccd39a9bd82c6ea9122ccbf9c8dc62d572602e3998",
-    "authorizer": "payment key of the project wallet, Credential constructor 0",
-    "library": "contracts-library-aiken v0.2.0 is_authorized, unmodified"
+  "checks": {
+    "command": "just test-on-chain",
+    "total": 37,
+    "failed": 0,
+    "shield": 20,
+    "seal": 10,
+    "scaffold": 7
   },
+  "fee": "none. The script does not charge one.",
+  "notPostQuantum": "ByKey is Ed25519. The hash path does not close it.",
   "shield": {
-    "address": "addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e",
-    "scriptHash": "8346eea5a8da51972543838870ecf3cc8c9489aaddc014cad12bd632",
+    "role": "entry",
+    "address": "addr_test1wqaevlqwhs0vudkzd0z9rwsgfj899ha7ndl6e7u44xm97fcrg92wq",
+    "appliedScriptHash": "3b967c0ebc1ece36c26bc451ba084c8e52dfbe9b7facfb95a9b65f27",
+    "unappliedHash": "94aa4d5d2fde62d81c261477a343efd8b79b8637cd9173c1396e5709",
+    "parameter": "authorizer only",
     "family": "6b65656c",
     "version": 1,
-    "tx": "77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4",
-    "lovelace": "10000000",
-    "unlockAfter": 1798392267519,
-    "unlockAfterUtc": "2026-12-27T17:24:27Z",
-    "claimHash": "cb52387817c44fb87c810b8f768360cf49cd116affb66544d626df584c2d1798",
+    "issuer": "f193ca092368dea81d211e38769bbe4f8e266c8ce0b85b4335366b88",
+    "tx": "e4936ea0ee1a6f74f77734d9ef839cc76d03da1ccda1b2539ed8ea6572eb3360",
+    "lovelace": "15000000",
+    "unlockAfter": 1798399677387,
+    "unlockAfterUtc": "2026-12-27T19:27:57Z",
+    "claimHash": "d6649790221c23af4250de8b4158d455a723f3d32d84676e063277f771d85bd8",
+    "outputBound": true,
     "note": "Preimage is not in the repository. Reference script is on this output."
   },
+  "seal": {
+    "role": "same payout rule, no profile fields",
+    "address": "addr_test1wprtsz2tqyw63djl9ypgrv2a79j6297lzyn63cgeaf0sg6s3acrh9",
+    "appliedScriptHash": "46b8094b011da8b65f290281b15df165a517df1127a8e119ea5f046a",
+    "unappliedHash": "b95fdf638c728e07a6466b045283c4b98f8246a5cd002b5311722628",
+    "tx": "0df998dd9ca5c7e52a32e5e426b94f3f1334a9fb6f65253fe62cf341ae874581",
+    "lovelace": "20000000",
+    "unlockAfter": 1798399704800,
+    "unlockAfterUtc": "2026-12-27T19:28:24Z",
+    "claimHash": "2c00b1739383258f6234cab7b6ac4511223b20a14530c40337a76aa24e2705fa",
+    "outputBound": true,
+    "note": "Preimage is not in the repository."
+  },
+  "previous": [
+    {
+      "name": "shield-four-parameters",
+      "address": "addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e",
+      "tx": "77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4",
+      "lovelace": "10000000",
+      "outputBound": false,
+      "note": "Superseded. The preimage path does not bind the output. Do not reveal a preimage against it."
+    },
+    {
+      "name": "seal-open-demonstration",
+      "tx": "51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6",
+      "lovelace": "5000000",
+      "outputBound": false,
+      "note": "Preimage is the test string in the old seal. Public on purpose, and not the current script."
+    },
+    {
+      "name": "seal-held-unbound",
+      "tx": "e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee",
+      "lovelace": "20000000",
+      "outputBound": false,
+      "note": "Superseded. Output not bound."
+    }
+  ],
   "funding": {
     "tx": "e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1",
     "lovelace": "10000000000"
   },
-  "outputs": [
-    {
-      "name": "open-demonstration",
-      "tx": "51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6",
-      "lovelace": "5000000",
-      "unlockAfter": 0,
-      "claimHash": "df6bb581ae48ea3b3624f8958e3c2e1766af40597af33fd4a92c702cf2bcd2ff",
-      "referenceScript": true,
-      "note": "Preimage is the test string in seal.ak. This output is public on purpose."
-    },
-    {
-      "name": "held",
-      "tx": "e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee",
-      "lovelace": "20000000",
-      "unlockAfter": 1798391675176,
-      "unlockAfterUtc": "2026-12-27T17:14:35Z",
-      "claimHash": "f18cb576db6171abbdf669795798666d8970c21cc37c29f280954d647f21efd5",
-      "referenceScript": false,
-      "note": "Preimage is not in the repository."
-    }
-  ],
-  "not": ["mainnet", "external audit", "ML-DSA verification", "lattice signature check"]
+  "not": ["mainnet", "external audit", "ML-DSA verification", "lattice signature check", "protocol fee"]
 }

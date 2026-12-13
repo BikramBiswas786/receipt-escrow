@@ -10,6 +10,7 @@ import {
   mConStr0,
   resolvePaymentKeyHash,
   resolvePlutusScriptAddress,
+  resolveScriptHash,
 } from "@meshsdk/core";
 
 const words = JSON.parse(readFileSync("/tmp/receipt-secrets/wallet.json", "utf8")).words;
@@ -25,6 +26,7 @@ const paymentHash = resolvePaymentKeyHash(address);
 const bp = JSON.parse(readFileSync("../blueprint/plutus.json", "utf8"));
 const compiled = bp.validators.find((v) => v.title === "seal.seal.spend").compiledCode;
 const applied = applyParamsToScript(compiled, [mConStr0([paymentHash])]);
+const scriptHash = resolveScriptHash(applied, "V3");
 const scriptAddress = resolvePlutusScriptAddress({ code: applied, version: "V3" }, 0);
 
 const preimage = randomBytes(32);
@@ -48,6 +50,6 @@ const unsigned = await tx
   .complete();
 const signed = await wallet.signTx(unsigned);
 const txHash = await wallet.submitTx(signed);
-const record = { scriptAddress, claimHash, unlockAfter, lockedLovelace: "20000000", txHash, preimageNote: "not in the repository" };
+const record = { scriptHash, scriptAddress, claimHash, unlockAfter, lockedLovelace: "20000000", txHash, preimageNote: "not in the repository" };
 writeFileSync("/tmp/receipt-secrets/held-lock.json", JSON.stringify({ ...record, preimage: bytesToHex(preimage) }, null, 2), { mode: 0o600 });
 console.log(JSON.stringify(record, null, 2));
