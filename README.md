@@ -1,12 +1,32 @@
 # Keel
 
-Keel is a Cardano migration envelope, plus a hash-based one-time vault. The shield and the seal use a Keccak-256 commitment and must pay the beneficiary named in the datum. The WOTS vault does not use Ed25519 for the claim: it verifies a Winternitz signature (w = 16, four keccak chains) and, when `require_script` is set, pays a script address rather than a classical key.
+Keel is a dead-man treasury on Cardano. Primary signers can withdraw only while they keep checking in. After silence, one unused hash-based leaf recovers or re-arms the vault. That leaf signs a 32-byte digest of the beneficiary, the lovelace, and the validity start. A separate sponsor input pays the network fee, up to 2 tADA. There is no protocol fee.
 
-This is not a lattice check and not ML-DSA. The shield's key path is still Ed25519. The WOTS path is a one-time hash signature on one byte, sized to fit Plutus. ContractsLibrary `is_authorized` is called unmodified on the shield and the seal. There is no protocol fee.
+This is not a post-quantum product and not ML-DSA. Ed25519 is the path that works while the signers are alive. The hash path opens only after silence. Cardano still requires a verification-key collateral output. That output is dust, not the vault. The validators are open. A KMS, a hosted relayer, and an attestation service are not in this repository.
+
+The shield and the seal are the cardano-init envelopes: a Keccak-256 commitment, a bound payout, and ContractsLibrary `is_authorized` unmodified. The 1-byte WOTS vault is a cost probe. It cannot bind a transaction. The firewall replaces it for that job. Spec: [spec/firewall.md](spec/firewall.md).
 
 The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0`.
 
 **Team:** Bikram Biswas, solo (`BikramBiswas786`)
+
+## Firewall, the treasury
+
+Live on preprod. One unparameterized script, so the reference script on the output is the payment credential. 25 tADA was heartbeated and stayed 25 tADA. 12 tADA was recovered, after silence, onto the sponsor script. Leaf 0 of that vault is spent. The sponsor, not the vault, funded the fee.
+
+| | |
+| --- | --- |
+| Firewall | `addr_test1wpmfxupj02pkjekspyu5xuwnfxtgk5waf80e8nvcdrntfaq9lmttp` |
+| Script hash | `769370327a836966d009394371d349968b51dd49df93cd9868e6b4f4` |
+| Deploy | [`9772a519…`](https://preprod.cardanoscan.io/transaction/9772a5196523c0d8e62836a0d6a4d0f4b4093384cfe422a1b218ffb733e05102) |
+| Heartbeat | [`7a0a1ac5…`](https://preprod.cardanoscan.io/transaction/7a0a1ac5b23326eb7c636d195330fb425fbb831a864baba7ffa01c943b1d7879) |
+| Recovery | [`1bc298b9…`](https://preprod.cardanoscan.io/transaction/1bc298b932a948ec2480b9ce640d4bd4dd1a179b159f5badd567728e4f7edf7e) |
+| Silence extended to | 2026-12-27 21:23 UTC |
+| Ceremony | `node off-chain/scripts/firewall-cli.mjs ceremony` |
+
+The ceremony command splits a fresh seed 2-of-3, rebuilds it from two shares, and prints the public root only. It does not print a seed. It is not a hardware module.
+
+Evidence: [evidence/firewall-preprod.json](evidence/firewall-preprod.json).
 
 ## Try it
 
@@ -34,7 +54,7 @@ The entry is the shield deployed after the output check. Family `6b65656c` (`kee
 
 The seal, same payout rule, no profile fields, is a second lock on its own script. 20 tADA, closed until 2026-12-27 19:28 UTC. Preimage is not in the repository.
 
-The WOTS vault is the hash-based claim. No Ed25519 path on the spend. `require_script` is true, so the release pays this same script (CIP-33 reference script is on the output; a later spend can reference it instead of carrying the bytes). 20 tADA, closed until 2026-12-27 19:48 UTC. Secrets are not in the repository.
+The 1-byte WOTS vault is a cost probe, not the firewall. It signs one byte, so it cannot bind a recipient or an amount. `require_script` is true on that lock, and a reference script sits on the output. 20 tADA, closed until 2026-12-27 19:48 UTC. Do not treat it as the treasury.
 
 | | |
 | --- | --- |
@@ -63,7 +83,7 @@ Funding: [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421ce
 
 ## Rules, and the check that covers each one
 
-`just test-on-chain` runs 45 checks, 0 failures. Twenty are the shield. Ten are the seal. Eight are the WOTS vault (four library, four spend). Seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/seal.md](spec/seal.md), [spec/shield.md](spec/shield.md), [spec/wots.md](spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
+`just test-on-chain` runs 68 checks, 0 failures. The firewall, the 32-byte signature, the four-leaf mask, and the fee sponsor are in that run. Twenty are the shield. Ten are the seal. Eight are the 1-byte WOTS probe. Seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/firewall.md](spec/firewall.md), [spec/seal.md](spec/seal.md), [spec/shield.md](spec/shield.md), [spec/wots.md](spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
 
 | Rule | What it says | Check |
 | --- | --- | --- |
@@ -104,7 +124,7 @@ None. The script does not charge a fee. The 0.5% figure that was in an earlier d
 
 ## What this is not
 
-Not a lattice signature check. Not a claim that Cardano is post-quantum. The key path is Ed25519, and after the date that path is enough. Keccak-256 on the other path does not protect the key path. Not mainnet. Not an external audit. Not a protocol fee.
+Not a lattice signature check. Not a claim that Cardano is post-quantum. Not ML-DSA. The withdraw path, while the heartbeat is current, is Ed25519. The 1-byte WOTS vault does not bind a payout. Collateral is still a verification key. Not mainnet. Not an external audit. Not a protocol fee. Not a KMS.
 
 ## Commands
 

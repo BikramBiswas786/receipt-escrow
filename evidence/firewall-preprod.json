@@ -1,0 +1,34 @@
+{
+  "product": "Keel firewall",
+  "network": "cardano-preprod",
+  "deployHash": "9772a5196523c0d8e62836a0d6a4d0f4b4093384cfe422a1b218ffb733e05102",
+  "heartbeatHash": "7a0a1ac5b23326eb7c636d195330fb425fbb831a864baba7ffa01c943b1d7879",
+  "recoverHash": "1bc298b932a948ec2480b9ce640d4bd4dd1a179b159f5badd567728e4f7edf7e",
+  "firewallHash": "769370327a836966d009394371d349968b51dd49df93cd9868e6b4f4",
+  "firewallAddress": "addr_test1wpmfxupj02pkjekspyu5xuwnfxtgk5waf80e8nvcdrntfaq9lmttp",
+  "sponsorHash": "82151cd1ad5cbb20bfc28c4fb6d43788de1b54cb9123ddc17ea146a5",
+  "sponsorAddress": "addr_test1wzpp28x344wtkg9lc2xyldk5x7ydux65ewgj8hwp06s5dfggsheys",
+  "mainLovelace": "25000000",
+  "recoveredLovelace": "12000000",
+  "beneficiary": "82151cd1ad5cbb20bfc28c4fb6d43788de1b54cb9123ddc17ea146a5",
+  "requireScript": true,
+  "recoveryRoot": "7987b507b390934c4be8e1cbf18bfeebe294483e4231195f171ae00c2b30ae5a",
+  "referenceScript": "Deploy output 1 stores the firewall script. Koios reports that reference-script hash equal to the payment credential 76937032… The sponsor output does the same for 82151cd1…",
+  "fees": {
+    "heartbeatLovelace": "298306",
+    "recoverLovelace": "973772",
+    "vaultLovelaceAfterHeartbeat": "25000000",
+    "recoveredOutput": "12000000 paid to the sponsor script"
+  },
+  "collateral": "A verification-key collateral UTxO is still required by Cardano. It holds dust, not the vault.",
+  "stuckProbe": {
+    "note": "An earlier lock used Mesh's unwrapped script hash. Those outputs are not the vault and are not spendable.",
+    "tx": "611bc78f8469b6608a9e6f0d87992f61972f9641714defeb722904210ec18026"
+  },
+  "whatItIsNot": [
+    "ML-DSA",
+    "a protocol fee",
+    "a quantum-safe ledger",
+    "an external audit"
+  ]
+}

@@ -6,7 +6,7 @@ Ten minutes. You do not install a compiler, you do not send a transaction, and y
 
 1. Open the hosted page (the form field "Hosted website URL") or run `just frontend` in this repository and open `http://127.0.0.1:8080/`.
 2. Press **Read preprod**. The page calls public Koios. No API key.
-3. You should see the entry shield holding 15 tADA, closed until 2026-12-27 19:27 UTC, and the seal holding 20 tADA, closed until 2026-12-27 19:28 UTC.
+3. You should see the firewall holding 25 tADA, a heartbeat and a recovery on preprod, plus the older shield (15 tADA, closed until 2026-12-27 19:27 UTC) and seal (20 tADA, closed until 2026-12-27 19:28 UTC).
 4. Open the shield transaction on the preprod explorer. That output carries the reference script and an inline datum. The fourth field is the claim hash. The older locks on this page are a previous script. Their preimage path does not bind the output.
 
 That is the whole spectator path.
@@ -21,7 +21,7 @@ cd receipt-escrow
 just test-on-chain
 ```
 
-Expected last line: `37 checks, 0 errors, 0 warnings`.
+Expected last line: `68 checks, 0 errors, 0 warnings`.
 
 The Keel checks are named in the [README](../README.md) table. A refusal that starts passing is a real finding. The ones that matter for the mempool copy are `shield_refuses_preimage_to_other`, `shield_refuses_short_pay`, `shield_refuses_split_away`, and `seal_refuses_preimage_redirect`.
 

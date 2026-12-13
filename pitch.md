@@ -2,28 +2,31 @@
 
 ## One sentence
 
-Keel is an open-source Cardano vault kit: a hash-locked envelope, and a Winternitz one-time vault that can pay a script instead of an Ed25519 key.
+Keel is a dead-man switch for a Cardano treasury: signers withdraw only while they check in, and after silence one unused hash-based leaf recovers the funds to a script.
 
 ## Who has the problem
 
-A treasury that does not want a lock named only after today's signature key. The shield keeps a Keccak commitment and binds the payout. The WOTS vault verifies a hash-based signature and refuses a classical key output when `require_script` is set.
+A DAO or a fund that has already lost a signer, not a buyer waiting for a quantum computer. The firewall is the product. The hash-based leaf is the recovery path that does not depend on the missing Ed25519 key. It is not the thing being sold as post-quantum cryptography.
 
 ## Price
 
-No on-chain fee. Enterprises fork open validators rather than pay basis points. The core (validators, CLI, the three SDK calls) is Apache-2.0, same as the scaffold. Paid adapters (KMS, hosted state for one-time keys, attestation reports) are not built. An earlier 0.5% figure was never in a script and is withdrawn.
+No on-chain fee. Enterprises fork the validators. The core is Apache-2.0, same as the cardano-init scaffold. A paid KMS, a hosted relayer, and an attestation service are not built. An earlier 0.5% figure was never in a script and is withdrawn.
 
 ## What is live, and what is not
 
 Live on Cardano preprod:
 
-- Shield, 15 tADA, output bound, until 2026-12-27 19:27 UTC. Reference script on the output.
+- Firewall, script `76937032…`. Deploy [`9772a519…`](https://preprod.cardanoscan.io/transaction/9772a5196523c0d8e62836a0d6a4d0f4b4093384cfe422a1b218ffb733e05102), heartbeat [`7a0a1ac5…`](https://preprod.cardanoscan.io/transaction/7a0a1ac5b23326eb7c636d195330fb425fbb831a864baba7ffa01c943b1d7879), recovery [`1bc298b9…`](https://preprod.cardanoscan.io/transaction/1bc298b932a948ec2480b9ce640d4bd4dd1a179b159f5badd567728e4f7edf7e). The 25 tADA vault did not pay the fee. The 12 tADA recovery paid a script, not a key. Reference script hash equals the payment credential.
+- Shield, 15 tADA, output bound, until 2026-12-27 19:27 UTC.
 - Seal, 20 tADA, same payout rule, until 2026-12-27 19:28 UTC.
-- WOTS vault, 20 tADA, hash-based claim, pays its own script, until 2026-12-27 19:48 UTC. Reference script on the output.
+- A 1-byte WOTS probe, 20 tADA. It is not the firewall. It does not bind a recipient.
 
-`just test-on-chain` is 45 checks, 0 failures.
+`just test-on-chain` is 68 checks, 0 failures.
 
-Not live: mainnet, an external audit, ML-DSA, a KMS adapter, a hosted relayer. The WOTS message is one byte so the script fits Plutus. It is one-time. It is not a lattice signature.
+A local 2-of-3 share split prints a public custody view and does not print the seed: `node off-chain/scripts/firewall-cli.mjs ceremony`.
+
+Not live: mainnet, an external audit, ML-DSA, a quantum-safe ledger, SOC2, YubiHSM, AWS KMS, a hosted relayer. Collateral is still a verification-key UTxO.
 
 ## What a reviewer should not be told
 
-Do not say the shield is post-quantum. Its key path is Ed25519. Do not say the WOTS vault is ML-DSA. Do not say the script charges a fee.
+Do not say Keel is a post-quantum migration product. Do not say the firewall is ML-DSA. Do not say the 1-byte vault binds a transaction. Do not say the script charges a fee. Do not say the collateral key is the vault.

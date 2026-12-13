@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Keel · migration envelope on Cardano preprod</title>
+  <title>Keel · treasury firewall on Cardano preprod</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -34,15 +34,25 @@
 </head>
 <body>
   <header>
-    <div class="eyebrow">Cardano preprod · cardano-init · ContractsLibrary</div>
+    <div class="eyebrow">Cardano preprod · dead-man treasury · not a post-quantum product</div>
     <h1>Keel</h1>
-    <p class="lede">A lock whose identity is a Keccak-256 commitment, plus a Winternitz vault that does not use Ed25519 for the claim. After the date, a spend must pay the beneficiary in the datum. The WOTS vault can refuse a classical key output and pay a script instead.</p>
-    <p><span class="pill">45 checks</span><span class="pill">output bound</span><span class="pill">WOTS vault</span><span class="pill">no fee</span></p>
+    <p class="lede">Signers withdraw only while they check in. After silence, one unused hash-based leaf pays a script. The leaf signs the beneficiary, the lovelace, and the validity start. The vault does not pay the network fee.</p>
+    <p><span class="pill">68 checks</span><span class="pill">32-byte digest</span><span class="pill">4 leaves</span><span class="pill">no fee</span></p>
   </header>
   <main>
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Firewall, live</h2>
+      <div class="row"><span class="muted">Address</span><span class="mono" id="firewall">addr_test1wpmfxupj02pkjekspyu5xuwnfxtgk5waf80e8nvcdrntfaq9lmttp</span></div>
+      <div class="row"><span class="muted">Script</span><span class="mono">769370327a836966d009394371d349968b51dd49df93cd9868e6b4f4</span></div>
+      <div class="row"><span class="muted">Held</span><span>25 tADA, silence extended to 27 Dec 2026, 21:23 UTC</span></div>
+      <div class="row"><span class="muted">Deploy</span><span class="mono"><a href="https://preprod.cardanoscan.io/transaction/9772a5196523c0d8e62836a0d6a4d0f4b4093384cfe422a1b218ffb733e05102">9772a519…5102</a></span></div>
+      <div class="row"><span class="muted">Heartbeat</span><span class="mono"><a href="https://preprod.cardanoscan.io/transaction/7a0a1ac5b23326eb7c636d195330fb425fbb831a864baba7ffa01c943b1d7879">7a0a1ac5…7879</a></span></div>
+      <div class="row"><span class="muted">Recovery</span><span class="mono"><a href="https://preprod.cardanoscan.io/transaction/1bc298b932a948ec2480b9ce640d4bd4dd1a179b159f5badd567728e4f7edf7e">1bc298b9…df7e</a> · 12 tADA to the sponsor script</span></div>
+    </div>
+
     <div class="grid">
       <div class="card">
-        <h2>Shield, the entry</h2>
+        <h2>Shield, the envelope</h2>
         <div class="row"><span class="muted">Address</span><span class="mono" id="shield">addr_test1wqaevlqwhs0vudkzd0z9rwsgfj899ha7ndl6e7u44xm97fcrg92wq</span></div>
         <div class="row"><span class="muted">Profile</span><span>family keel · version 1 · one script per authorizer</span></div>
         <div class="row"><span class="muted">Held</span><span>15 tADA until 27 Dec 2026, 19:27 UTC</span></div>
@@ -52,14 +62,14 @@
       <div class="card">
         <h2>What it refuses</h2>
         <p class="muted" style="margin:.2rem 0 .6rem">Wrong address, short payment, split, kept token, empty family, wrong issuer, version 0, early claim, wrong preimage. Each is a named check.</p>
-        <p class="ok" style="margin:0">just test-on-chain · 45 checks · 0 failed</p>
+        <p class="ok" style="margin:0">just test-on-chain · 68 checks · 0 failed</p>
       </div>
     </div>
 
     <p><button type="button" id="go">Read preprod</button></p>
     <div id="live" class="card" hidden></div>
 
-    <h2>The current locks</h2>
+    <h2>The earlier locks</h2>
     <table>
       <thead><tr><th></th><th>Shield</th><th>Seal</th><th>WOTS vault</th></tr></thead>
       <tbody>
@@ -75,24 +85,25 @@
         </tr>
       </tbody>
     </table>
-    <p class="muted">WOTS address <span class="mono">addr_test1wrze0wnd5emmdkk493khn5ta7e247aaxxuun5k4wc63wnfsmtpjv2</span>. Reference script is on that output. Earlier locks at the old addresses do not bind the output.</p>
+    <p class="muted">The 1-byte WOTS probe is at <span class="mono">addr_test1wrze0wnd5emmdkk493khn5ta7e247aaxxuun5k4wc63wnfsmtpjv2</span>. It does not bind a recipient. The firewall above does.</p>
 
     <h2>How a claim works</h2>
     <div class="card">
-      <p style="margin:.2rem 0"><b>By key.</b> After the date, the beneficiary signs and ContractsLibrary <code>is_authorized</code> accepts the authorizer. The authorizer is a parameter, so the same script can sit behind a key or behind another script. This deployment uses a key.</p>
-      <p style="margin:.2rem 0"><b>By preimage.</b> Reveal the bytes whose Keccak-256 is the claim hash. The script still pays the beneficiary in the datum. A mempool observer who copies the redeemer and changes the address is refused.</p>
-      <p style="margin:.2rem 0"><b>By WOTS.</b> A four-chain Winternitz signature on one byte. No Ed25519 on this path. With <code>require_script</code>, the output must be a script credential. CLI: <span class="mono">node off-chain/scripts/keel.mjs keygen</span>.</p>
+      <p style="margin:.2rem 0"><b>By heartbeat.</b> Reveal the next hash. The deadline moves forward, at most 90 days, and only while the previous window is still open. The same coins come back to the vault.</p>
+      <p style="margin:.2rem 0"><b>By recovery.</b> After silence, one unused leaf of a four-leaf set signs a 32-byte digest. The digest is the beneficiary, the lovelace, and the validity start. The output must be the script named in the datum. The sponsor input, not the vault, covers the fee. Collateral is still a key, and it is not the treasury.</p>
+      <p style="margin:.2rem 0"><b>By key, on the shield.</b> After the date, the beneficiary signs and ContractsLibrary <code>is_authorized</code> accepts the authorizer.</p>
+      <p style="margin:.2rem 0"><b>The 1-byte probe.</b> Four keccak chains on one byte. It does not bind a payout. It is not this firewall.</p>
     </div>
 
     <h2>What this is not</h2>
-    <p class="muted">Not a lattice check. Not ML-DSA. The shield's key path is Ed25519. The WOTS vault is a one-time hash signature, not a NIST lattice scheme. Not a protocol fee. Not mainnet. Not an external audit. Not a KMS adapter.</p>
+    <p class="muted">Not a lattice check. Not ML-DSA. Not a quantum-safe ledger. The live withdraw path is Ed25519, and it closes when the heartbeat stops. Not a protocol fee. Not mainnet. Not an external audit. Not a KMS. The ceremony command splits a seed locally and prints no secret.</p>
 
     <h2>Code</h2>
-    <p><a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. The slug is the cardano-init name. Spec <span class="mono">spec/shield.md</span>. Evidence <span class="mono">evidence/preprod-keel.json</span>. Ten-minute path <span class="mono">docs/TRY.md</span>.</p>
+    <p><a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. The slug is the cardano-init name. Spec <span class="mono">spec/firewall.md</span>. Evidence <span class="mono">evidence/firewall-preprod.json</span>.</p>
     <pre id="raw">Live read has not run yet.</pre>
   </main>
   <script>
-    const script = document.getElementById("shield").textContent.trim();
+    const script = document.getElementById("firewall").textContent.trim();
     async function post(path, body) {
       const res = await fetch("https://preprod.koios.rest/api/v1/" + path, {
         method: "POST",
