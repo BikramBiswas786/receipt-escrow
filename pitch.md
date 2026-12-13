@@ -1,25 +1,33 @@
-# Pitch: Migration Seal
+# Pitch
 
-## The product
+## One sentence
 
-A desk that locks a payment until a date, and keeps the claim tied to a hash instead of today's signature key.
+Keel locks a payment until a date, and the claim is a hash, so a later signature scheme does not force the payment to be re-issued.
 
-A treasury, a grant programme, or a payroll can lock ADA (or a token, in a later cut) at the seal address. The beneficiary can take it after the date with their current Cardano key. If the chain later accepts a new signature scheme, the same lock is still claimable by opening the Keccak commitment. Nothing is re-issued.
+## Who has the problem
 
-## Who pays
+A treasury, a grant programme, or a payroll that already vests on Cardano. Those locks name a verification-key hash. The key scheme on Cardano is Ed25519. When the ledger accepts a different scheme, every lock that names the old key is the wrong name. Re-issuing them is a migration project, not a parameter change.
 
-The locker pays a fee at lock time. A 0.5% desk fee on locked value, with a 2 ADA floor, is the first price. A 50,000 ADA payroll lock is 250 ADA. Ten of those a month is 2,500 ADA, before any enterprise retainer.
+Keel names a Keccak-256 commitment. The current key is a convenience path (`ByKey`). The commitment is the identity (`ByPreimage`). The value stays where it was locked.
 
-The retainer is the second line. A company that wants the hash-lock path documented for its own auditor pays a setup fee. The script is the same. The work is the parameter, the datum, and the evidence pack.
+## Price
 
-## Why this and not another vesting contract
+The locker pays 0.5% when the lock is created, with a 2 ADA floor.
 
-Vesting on Cardano already exists. Those locks name a verification-key hash. A signature migration makes that name the wrong name. This lock names a commitment. The current key is a convenience path, not the identity.
+| Locked | Fee |
+| --- | --- |
+| 2,000 ADA | 10 ADA |
+| 50,000 ADA | 250 ADA |
+| 1,000,000 ADA | 5,000 ADA |
 
-## What is live
+Ten payroll locks of 50,000 ADA in a month are 2,500 ADA, before any retainer. The retainer is the second line: parameter, datum, and an evidence file shaped like `evidence/preprod-keel.json`, for the customer's own reviewer. The script does not change between customers. The authorizer parameter does.
 
-On Cardano preprod: the validator, the reference script, and a locked output with the inline datum. Twelve on-chain checks pass, including the four refusal cases. The page reads the lock from the public Koios API. No key is required to look.
+## Why a customer would pay before a signature migration exists
 
-## What this is not
+The lock is useful on the day it is created. It is a deadline lock with a beneficiary, which a payroll already buys. The hash is the option on the migration. They are not paying for a lattice verifier. They are paying to not name a key that a later scheme will retire.
 
-Not a lattice verifier. Not a claim that Cardano itself is post-quantum. Not mainnet. The fee model is the business; the preprod lock is the proof the business can run.
+## What is live, and what is not
+
+Live on Cardano preprod: the validator, a reference script, a 5 tADA demonstration output, and a 20 tADA output closed until 27 Dec 2026 whose preimage is not published. Sixteen on-chain checks, nine of them the spec rules.
+
+Not live: mainnet, an external audit, a lattice check, a phone wallet, partial withdraws. Those are the production scope, not this submission.

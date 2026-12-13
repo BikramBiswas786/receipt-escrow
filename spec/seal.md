@@ -1,32 +1,61 @@
-# Migration seal
+# Keel specification
 
-A lock whose claim identity is a Keccak-256 commitment.
+Keel locks value at a script address until a time, and names the claim with a hash.
 
-The datum is three fields:
+## Datum
 
-- `claim_hash`: Keccak-256 of a preimage the locker keeps.
-- `beneficiary`: the Cardano verification-key hash that can take the value today.
-- `unlock_after`: POSIX milliseconds. The spend is refused before this time.
+A record, constructor 0, three fields.
 
-Two redeemers:
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `claim_hash` | 32 bytes | Keccak-256 of the claim preimage |
+| `beneficiary` | verification key hash | the Cardano key that may use the `ByKey` path |
+| `unlock_after` | integer | POSIX milliseconds. A spend whose validity starts earlier is refused |
 
-- `ByKey`. The beneficiary signs, and ContractsLibrary `is_authorized` accepts the authorizer credential. That credential is a script parameter, so the same validator can sit behind a key or behind another script.
-- `ByPreimage`. The spender reveals the preimage. The script checks `keccak_256(preimage) == claim_hash`. No signature from the current key is required.
+## Parameter
 
-The second path is the point. Cardano spends with Ed25519 today. A later signature scheme does not have to re-issue the locked value: the commitment does not name the old key. The fee-paying transaction still needs some key, because the ledger does. The script does not.
+`authorizer: Credential`. Applied when the script is compiled. On preprod it is the project payment key, constructor 0 around that key hash. A different authorizer is a different script address. ContractsLibrary `is_authorized` is called as published. It is not forked.
 
-This is not an on-chain lattice check. Compact and Aiken proofs remain elliptic-curve. The seal is the asset-side lock that survives the change.
+## Redeemers
 
-## Tests
+`ByKey`. All of the following.
 
-`just test-on-chain` covers:
+- Validity lower bound is finite and at least `unlock_after`.
+- `beneficiary` is in `extra_signatories`.
+- `is_authorized(authorizer, extra_signatories, withdrawals)` holds.
 
-- key claim after the deadline
-- key claim before the deadline, refused
-- preimage claim after the deadline
-- wrong preimage, refused
-- key claim with no signature, refused
+`ByPreimage(bytes)`. Both of the following.
 
-## Preprod
+- The same time check.
+- `keccak_256(bytes) == claim_hash`.
 
-The applied script (authorizer = the project wallet's payment key) is on preprod with a reference script and an inline datum. See the README for the address, the hash, and the transaction.
+The preimage path does not ask for the beneficiary key. That is the migration path. The fee-paying transaction still needs some key, because the ledger does. The script does not.
+
+## Accept
+
+| Id | Rule |
+| --- | --- |
+| C1 | `ByKey` at or after `unlock_after`, beneficiary signed, authorizer accepted |
+| C2 | `ByPreimage` at or after `unlock_after`, digest equals `claim_hash` |
+
+## Refuse
+
+| Id | Rule |
+| --- | --- |
+| R1 | `ByKey` before `unlock_after` |
+| R2 | `ByPreimage` before `unlock_after`, even with the right bytes |
+| R3 | digest does not equal `claim_hash` |
+| R4 | `ByKey` and the beneficiary did not sign |
+| R5 | `ByKey` and a different key signed |
+| R6 | the output has no datum |
+| R7 | the preimage is empty, unless that empty string was actually committed |
+
+Each row is one check in `on-chain/validators/seal.ak`. `just test-on-chain` is the run.
+
+## What the script does not do
+
+It does not constrain the outputs. Once a path succeeds, the spender chooses where the value goes. That is a claim, not a stream.
+
+It does not check a second signature scheme. Keccak-256 is a commitment. It is not ML-DSA, and it is not a substitute for the ledger's Ed25519 witnesses.
+
+It does not keep a continuing datum. The whole output is spent.

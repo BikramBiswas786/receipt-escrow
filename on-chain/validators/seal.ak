@@ -120,3 +120,41 @@ test seal_refuses_unsigned_key_claim() fail {
     opened(1_000, []),
   )
 }
+
+const other: VerificationKeyHash =
+  #"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+test seal_refuses_early_preimage() fail {
+  seal.spend(
+    VerificationKey(who),
+    Some(sample()),
+    ByPreimage(preimage),
+    mock_ref(),
+    opened(100, []),
+  )
+}
+
+test seal_refuses_wrong_key() fail {
+  seal.spend(
+    VerificationKey(who),
+    Some(sample()),
+    ByKey,
+    mock_ref(),
+    opened(1_000, [other]),
+  )
+}
+
+test seal_refuses_missing_datum() fail {
+  seal.spend(VerificationKey(who), None, ByKey, mock_ref(), opened(1_000, [who]))
+}
+
+test seal_refuses_empty_preimage() fail {
+  seal.spend(
+    VerificationKey(who),
+    Some(sample()),
+    ByPreimage(""),
+    mock_ref(),
+    opened(1_000, []),
+  )
+}
+

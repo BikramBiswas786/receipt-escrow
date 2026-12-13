@@ -1,0 +1,40 @@
+{
+  "product": "Keel",
+  "network": "cardano-preprod",
+  "recorded": "2026-12-13",
+  "repository": "https://github.com/BikramBiswas786/receipt-escrow",
+  "checks": { "command": "just test-on-chain", "total": 16, "failed": 0, "keel": ["C1", "C2", "R1", "R2", "R3", "R4", "R5", "R6", "R7"] },
+  "script": {
+    "address": "addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw",
+    "appliedHash": "6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea",
+    "unappliedHash": "f3156bc7e5182eccd39a9bd82c6ea9122ccbf9c8dc62d572602e3998",
+    "authorizer": "payment key of the project wallet, Credential constructor 0",
+    "library": "contracts-library-aiken v0.2.0 is_authorized, unmodified"
+  },
+  "funding": {
+    "tx": "e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1",
+    "lovelace": "10000000000"
+  },
+  "outputs": [
+    {
+      "name": "open-demonstration",
+      "tx": "51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6",
+      "lovelace": "5000000",
+      "unlockAfter": 0,
+      "claimHash": "df6bb581ae48ea3b3624f8958e3c2e1766af40597af33fd4a92c702cf2bcd2ff",
+      "referenceScript": true,
+      "note": "Preimage is the test string in seal.ak. This output is public on purpose."
+    },
+    {
+      "name": "held",
+      "tx": "e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee",
+      "lovelace": "20000000",
+      "unlockAfter": 1798391675176,
+      "unlockAfterUtc": "2026-12-27T17:14:35Z",
+      "claimHash": "f18cb576db6171abbdf669795798666d8970c21cc37c29f280954d647f21efd5",
+      "referenceScript": false,
+      "note": "Preimage is not in the repository."
+    }
+  ],
+  "not": ["mainnet", "external audit", "ML-DSA verification", "lattice signature check"]
+}

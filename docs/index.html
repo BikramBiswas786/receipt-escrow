@@ -3,61 +3,86 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Migration Seal · preprod</title>
+  <title>Keel · a lock that does not name today's key</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
     body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #0c1016; color: #e7edf6; }
-    main { max-width: 46rem; margin: 0 auto; padding: 1.4rem 1rem 3rem; }
-    h1 { font-size: 1.8rem; line-height: 1.15; margin: 0 0 .4rem; }
-    h2 { font-size: 1.05rem; margin: 1.6rem 0 .4rem; }
+    main { max-width: 44rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+    h1 { font-size: 1.85rem; line-height: 1.12; margin: .2rem 0 .5rem; }
+    h2 { font-size: 1.05rem; margin: 1.6rem 0 .45rem; }
     p, li { color: #c5cedb; }
     a { color: #9ec0ff; }
-    code, .mono { font-family: ui-monospace, monospace; font-size: .82rem; word-break: break-all; }
-    .eyebrow { color: #7d8ba0; letter-spacing: .08em; font-size: .75rem; text-transform: uppercase; }
-    .card { background: #151b24; border: 1px solid #2a3342; border-radius: 14px; padding: 1rem 1rem .8rem; margin: .8rem 0; }
-    .row { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; border-bottom: 1px solid #243041; }
+    code, .mono { font-family: ui-monospace, monospace; font-size: .8rem; word-break: break-all; }
+    .eyebrow { color: #7d8ba0; letter-spacing: .08em; font-size: .72rem; text-transform: uppercase; }
+    .card { background: #151b24; border: 1px solid #2a3342; border-radius: 14px; padding: .9rem 1rem; margin: .7rem 0; }
+    .row { display: flex; justify-content: space-between; gap: .8rem; padding: .4rem 0; border-bottom: 1px solid #243041; }
     .row:last-child { border-bottom: 0; }
-    .k { color: #8b98ab; }
-    button { background: #2f6fed; color: white; border: 0; border-radius: 999px; padding: .65rem 1.1rem; font: inherit; }
-    pre { white-space: pre-wrap; background: #0e141c; border-radius: 10px; padding: .8rem; }
+    .k { color: #8b98ab; flex: 0 0 7.5rem; }
+    button { background: #2f6fed; color: white; border: 0; border-radius: 999px; padding: .7rem 1.15rem; font: inherit; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: .35rem .3rem; border-bottom: 1px solid #243041; vertical-align: top; }
+    th { color: #8b98ab; font-weight: 600; }
     .ok { color: #8ee0b0; }
+    pre { white-space: pre-wrap; background: #0e141c; border-radius: 10px; padding: .8rem; font-size: .78rem; }
   </style>
 </head>
 <body>
   <main>
     <div class="eyebrow">Cardano preprod · cardano-init · ContractsLibrary</div>
-    <h1>Migration Seal</h1>
-    <p>A lock whose claim is a Keccak-256 commitment, not today's signature key. After the date, the beneficiary can take it with their current Cardano key, or anyone who can open the commitment can take it without that key.</p>
+    <h1>Keel</h1>
+    <p>A lock whose claim is a Keccak-256 commitment, not today's signature key. After the date, the beneficiary takes it with their current Cardano key, or the holder of the preimage takes it without that key.</p>
+    <p>Cardano still spends with Ed25519. Keel does not verify a lattice signature. It keeps the locked value from being named after a key a later scheme will retire.</p>
 
     <div class="card">
       <div class="row"><span class="k">Script</span><span class="mono" id="script">addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw</span></div>
-      <div class="row"><span class="k">Hash</span><span class="mono">6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea</span></div>
-      <div class="row"><span class="k">Lock tx</span><span class="mono"><a id="tx" href="https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6">51c55bdc…91cbb6</a></span></div>
-      <div class="row"><span class="k">Locked</span><span>5 tADA, inline datum, reference script</span></div>
-      <div class="row"><span class="k">Claim hash</span><span class="mono">df6bb581ae48ea3b3624f8958e3c2e1766af40597af33fd4a92c702cf2bcd2ff</span></div>
+      <div class="row"><span class="k">Applied hash</span><span class="mono">6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea</span></div>
+      <div class="row"><span class="k">Checks</span><span class="ok">16 passed, 0 failed. C1–C2 accept. R1–R7 refuse.</span></div>
     </div>
 
     <button type="button" id="go">Read preprod</button>
-    <pre id="out">Not read yet. This calls public Koios. No key.</pre>
+    <div id="live" class="card" hidden></div>
 
-    <h2>Two ways out</h2>
+    <h2>Two outputs, one script</h2>
+    <table>
+      <thead><tr><th></th><th>Open demo</th><th>Held</th></tr></thead>
+      <tbody>
+        <tr><td>Locked</td><td>5 tADA</td><td>20 tADA</td></tr>
+        <tr><td>Opens</td><td>already</td><td>27 Dec 2026, 17:14 UTC</td></tr>
+        <tr><td>Preimage</td><td>published in the tests</td><td>not in the repository</td></tr>
+        <tr>
+          <td>Tx</td>
+          <td><a href="https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6">51c55bdc…</a></td>
+          <td><a href="https://preprod.cardanoscan.io/transaction/e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee">e9741592…</a></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>The 5 tADA output carries the reference script and the inline datum. Its claim hash is <span class="mono">df6bb581ae48ea3b3624f8958e3c2e1766af40597af33fd4a92c702cf2bcd2ff</span>. The held claim hash is <span class="mono">f18cb576db6171abbdf669795798666d8970c21cc37c29f280954d647f21efd5</span>.</p>
+
+    <h2>Ten minutes, no wallet</h2>
+    <ol>
+      <li>Press Read preprod. The call is public Koios. No key.</li>
+      <li>Confirm the script address holds both amounts.</li>
+      <li>Open either transaction. The datum's first field is the claim hash.</li>
+      <li>Developers: <span class="mono">just test-on-chain</span> must end with 16 checks, 0 errors.</li>
+    </ol>
+    <p>The page cannot spend. The held preimage is not published. Nothing here moves mainnet ADA.</p>
+
+    <h2>The two ways out</h2>
     <ul>
-      <li><b>By key.</b> The beneficiary signs, and ContractsLibrary <code>is_authorized</code> accepts the authorizer. The authorizer is a parameter, so the same script can sit behind a key or another script.</li>
+      <li><b>By key.</b> The beneficiary signs, and ContractsLibrary <code>is_authorized</code> accepts the authorizer. The authorizer is a script parameter, so the same validator can sit behind a key or behind another script. This deployment uses a key.</li>
       <li><b>By preimage.</b> Reveal the bytes whose Keccak-256 is the claim hash. The script does not ask for the old key.</li>
     </ul>
-    <p>Cardano still spends with Ed25519. This does not change that, and it does not verify a lattice signature. It keeps the locked value from being named after a key that a later scheme will retire.</p>
 
     <h2>The desk</h2>
-    <p>A locker pays 0.5% at lock time, 2 ADA floor. A 50,000 ADA payroll lock is 250 ADA. The same script is the enterprise cut: parameter, datum, evidence pack, setup fee. Vesting that names a key has to be re-issued when the key scheme changes. This one does not.</p>
+    <p>The locker pays 0.5% at lock time, 2 ADA floor. A 50,000 ADA payroll is 250 ADA. The script is the same for every customer. What changes is the parameter, the datum, and the evidence pack.</p>
 
-    <h2>Checks</h2>
-    <p class="ok">12 on-chain checks, 0 failed. Key claim after the date. Early key claim refused. Preimage claim. Wrong preimage refused. Unsigned key claim refused.</p>
-    <p>Repo <a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. Spec in <code>spec/seal.md</code>. Pitch in <code>pitch.md</code>.</p>
+    <h2>Code</h2>
+    <p><a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. The slug is the cardano-init name. The product is Keel. Spec <span class="mono">spec/seal.md</span>. Self-review, not an external audit, <span class="mono">spec/review.md</span>. Evidence <span class="mono">evidence/preprod-keel.json</span>.</p>
+    <pre id="raw">Live read has not run yet.</pre>
   </main>
   <script>
     const script = document.getElementById("script").textContent.trim();
-    const tx = "51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6";
     async function post(path, body) {
       const res = await fetch("https://preprod.koios.rest/api/v1/" + path, {
         method: "POST",
@@ -68,18 +93,24 @@
       return res.json();
     }
     document.getElementById("go").onclick = async () => {
-      const out = document.getElementById("out");
-      out.textContent = "Reading…";
+      const live = document.getElementById("live");
+      const raw = document.getElementById("raw");
+      live.hidden = false;
+      live.textContent = "Reading public preprod Koios…";
       try {
-        const [info, txInfo] = await Promise.all([
+        const [info, utxos] = await Promise.all([
           post("address_info", { _addresses: [script] }),
-          post("tx_info", { _tx_hashes: [tx] }),
+          post("address_utxos", { _addresses: [script] }),
         ]);
         const balance = info[0] ? info[0].balance : "0";
-        const height = txInfo[0] ? txInfo[0].block_height : "not indexed yet";
-        out.textContent = JSON.stringify({ balanceLovelace: balance, block: height, address: info, tx: txInfo }, null, 2);
+        const ada = (Number(balance) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
+        const n = Array.isArray(utxos) ? utxos.length : 0;
+        live.innerHTML = "<div class='row'><span class='k'>Balance</span><span>" + ada + " tADA</span></div>"
+          + "<div class='row'><span class='k'>Outputs</span><span>" + n + " at this script</span></div>"
+          + "<div class='row'><span class='k'>Source</span><span>preprod.koios.rest</span></div>";
+        raw.textContent = JSON.stringify({ address: info, utxos }, null, 2);
       } catch (err) {
-        out.textContent = String(err);
+        live.textContent = String(err);
       }
     };
   </script>

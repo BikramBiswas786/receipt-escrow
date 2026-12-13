@@ -1,33 +1,79 @@
-# receipt-escrow
+# Keel
 
-A Cardano migration seal. The claim identity is a Keccak-256 commitment, so a later signature scheme does not force a re-issue. Started with [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 (`--on-chain aiken --off-chain meshjs --devnet yaci`) and [ContractsLibrary](https://github.com/input-output-hk/contracts-library) Aiken `v0.2.0`.
+Keel is a Cardano lock whose claim identity is a Keccak-256 commitment. A payroll, a grant, or a treasury can sit until a date. After that date the beneficiary takes it with today's Cardano key, or the holder of the preimage takes it without that key. A later signature scheme does not force the value to be re-issued, because the lock never named the old key as its identity.
 
-**Team:** Bikram Biswas (`BikramBiswas786`)
+The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0` supplies `is_authorized`, unmodified.
 
-## What it does
+**Team:** Bikram Biswas, solo (`BikramBiswas786`)
 
-- **Gift card.** The generated one-shot mint. One token, one seed UTxO, burn to redeem.
-- **Receipt.** A deadline lock. Beneficiary and unlock time. ContractsLibrary `is_authorized` on the spend.
-- **Seal.** The product. Datum is a Keccak-256 claim hash, a beneficiary, and an unlock time. After the time, `ByKey` needs the beneficiary and the authorizer. `ByPreimage` needs the preimage and nothing else. Spec: [spec/seal.md](spec/seal.md). Pitch: [pitch.md](pitch.md).
+## Try it
 
-`just test-on-chain` runs 12 checks. `just test-off-chain` runs the MeshJS unit tests. `just frontend` serves the preprod page on port 8080. It reads public Koios. No key.
+Ten minutes, one browser, no seed, no transaction. [docs/TRY.md](docs/TRY.md).
+
+```bash
+git clone https://github.com/BikramBiswas786/receipt-escrow.git
+cd receipt-escrow
+just frontend
+```
+
+Open `http://127.0.0.1:8080/`. The page reads public preprod Koios. Set `KOIOS_URL` or `BLOCKFROST_PROJECT_ID` in [off-chain/.env.example](off-chain/.env.example) only if you want a different provider.
 
 ## Preprod
 
-Applied seal (authorizer = project payment key). Reference script and inline datum are in the lock transaction.
+Same applied script. Authorizer is the project payment key. Two outputs.
+
+| | Open demonstration | Held lock |
+| --- | --- | --- |
+| Purpose | The preimage is the test string, so anyone can see the claim hash match | Preimage is not in this repository |
+| Locked | 5 tADA | 20 tADA |
+| Opens | already open (`unlock_after = 0`) | 2026-12-27 17:14 UTC |
+| Claim hash | `df6bb581ae48ea3b3624f8958e3c2e1766af40597af33fd4a92c702cf2bcd2ff` | `f18cb576db6171abbdf669795798666d8970c21cc37c29f280954d647f21efd5` |
+| Transaction | [`51c55bdc…`](https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6) | [`e9741592…`](https://preprod.cardanoscan.io/transaction/e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee) |
 
 | | |
 | --- | --- |
-| Script hash | `6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea` |
 | Script address | `addr_test1wpjqjd33qxsrkr5ect80jh94j09trntpq80ll4wzlaf8e6sujnzvw` |
-| Lock tx | [`51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6`](https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6) |
-| Locked | 5 tADA |
-| Claim hash | `df6bb581ae48ea3b3624f8958e3c2e1766af40597af33fd4a92c702cf2bcd2ff` |
-| Funding tx | [`e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1`](https://preprod.cardanoscan.io/transaction/e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1) |
+| Applied script hash | `6409363101a03b0e99c2cef95cb593cab1cd6101dfffd5c2ff527cea` |
+| Reference script | in the 5 tADA transaction |
+| Funding | [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421cef6bd1ed839eefbf219773050821273e57cb93bafaa14728925c1), 10,000 tADA |
 
-Page: `docs/index.html`. `just frontend`, then open `http://127.0.0.1:8080/`.
+Machine-readable copy: [evidence/preprod-keel.json](evidence/preprod-keel.json).
 
-Unapplied blueprint hashes:
+## Rules, and the check that covers each one
+
+`just test-on-chain` runs 16 checks, 0 failures. Spec: [spec/seal.md](spec/seal.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
+
+| Rule | What it says | Check |
+| --- | --- | --- |
+| C1 | Key claim at or after the deadline, beneficiary signed, authorizer accepted | `seal_opens_by_key_after_deadline` |
+| C2 | Preimage claim at or after the deadline, hash matches, no signature | `seal_opens_by_preimage` |
+| R1 | Key claim before the deadline | `seal_refuses_early_key` |
+| R2 | Preimage claim before the deadline | `seal_refuses_early_preimage` |
+| R3 | Wrong preimage | `seal_refuses_wrong_preimage` |
+| R4 | Key claim with no signature | `seal_refuses_unsigned_key_claim` |
+| R5 | A different key signs | `seal_refuses_wrong_key` |
+| R6 | No datum | `seal_refuses_missing_datum` |
+| R7 | Empty preimage | `seal_refuses_empty_preimage` |
+
+The generated gift card (5 checks) and the earlier deadline receipt (2 checks) still pass. They are the scaffold. Keel is the entry.
+
+## The desk
+
+0.5% of locked value, 2 ADA floor, paid by the locker. A 50,000 ADA payroll is 250 ADA. An enterprise that wants the parameter, the datum, and an evidence pack for its own reviewer pays a setup fee on top. The script does not change. Pitch: [pitch.md](pitch.md).
+
+## What this is not
+
+Not a lattice signature check. Not a claim that Cardano is post-quantum. Cardano still spends with Ed25519, and the Aiken proof is an elliptic-curve zk proof. Keel does not verify ML-DSA. The commitment is the part that survives a later key scheme. Not mainnet. Not an external audit.
+
+## Commands
+
+```bash
+just build          # on-chain first, so the blueprint exists
+just test           # 16 on-chain checks, then the MeshJS unit tests
+just frontend       # docs/ on port 8080, public preprod Koios
+```
+
+Unapplied blueprint hashes, from `blueprint/plutus.json`:
 
 | Validator | Hash |
 | --- | --- |
@@ -36,67 +82,17 @@ Unapplied blueprint hashes:
 | `receipt.receipt` | `80f0c421e3039808618426135ffde5a5818dc3b77e6d772b440b45db` |
 | `seal.seal` | `f3156bc7e5182eccd39a9bd82c6ea9122ccbf9c8dc62d572602e3998` |
 
-A desk charges 0.5% to lock a payment until a date, 2 ADA floor. The hash is the identity. The current key is a convenience. That is the business.
-
-## Architecture
+## Layout
 
 ```
 receipt-escrow/
-├── Justfile                    # Task orchestration
-├── AGENTS.md                   # Guidance for AI coding agents (CLAUDE.md imports it)
-├── on-chain/                   # Aiken
-├── off-chain/                  # MeshJS (TypeScript)
-├── devnet/                     # Yaci DevKit (TypeScript)
-├── blueprint/                  # CIP-57 Plutus blueprint (drop or build plutus.json here)
-├── spec/                       # Protocol specification (plain Markdown)
-└── README.md
+├── on-chain/validators/seal.ak    # Keel
+├── on-chain/validators/receipt.ak # scaffold deadline lock
+├── on-chain/validators/giftcard.ak
+├── off-chain/                     # MeshJS
+├── spec/seal.md                   # the rules
+├── spec/review.md                 # self-review
+├── evidence/preprod-keel.json
+├── docs/                          # the preprod page, `just frontend`
+└── pitch.md
 ```
-
-## Quick Start
-
-```bash
-just build    # Build all components (on-chain first, so the blueprint exists)
-just test     # Build the blueprint, then run every component's tests in order
-just clean    # Remove build artifacts
-```
-
-## Development
-
-`build`, `test`, and `clean` run from the top level. Some components also expose a long-running `dev` — a watch mode, a local devnet, or a REPL. Not every component has one (it's optional), so check with `just -f <dir>/Justfile --list` and run it directly, e.g. `just -f <dir>/Justfile dev`.
-
-When a component provisions a local devnet, its `dev` writes the connection details into `.env` and the off-chain component connects to it automatically; with no local devnet it falls back to Demeter's Blockfrost-compatible API (needs `DEMETER_API_KEY`). You never wire this by hand — it follows the presence of `INDEXER_URL` in `.env`.
-
-## On-chain: Aiken
-
-The `on-chain/` directory contains the smart contract logic written in Aiken.
-
-```bash
-just build-on-chain
-just test-on-chain
-```
-
-## Off-chain: MeshJS
-
-The `off-chain/` directory contains the transaction building and submission logic written in TypeScript.
-
-```bash
-just build-off-chain
-just test-off-chain
-```
-
-## Devnet: Yaci DevKit
-
-The `devnet/` directory runs a local throwaway chain via Yaci DevKit. `just test-integration` spins it up, runs an integration smoke test, and tears it down; `just -f devnet/Justfile dev` starts a persistent devnet that off-chain components connect to automatically (via `.env`).
-
-```bash
-just test-integration
-```
-
-## Network
-
-The active network is controlled by a single variable — `CARDANO_NETWORK` in [`.env`](.env) — which every component reads at runtime. This project is generated for **preview**:
-
-```bash
-CARDANO_NETWORK=preview
-```
-To target a different network, edit that one line to `preview`, `preprod`, or `mainnet` and re-run your component's `just` task. Public networks also require a [Demeter](https://demeter.run) API key for that network (`DEMETER_API_KEY`) — set it alongside `CARDANO_NETWORK` in `.env`.
