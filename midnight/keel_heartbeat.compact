@@ -1,0 +1,37 @@
+// DESIGN SKETCH. Not compiled. Not a Midnight deployment.
+// Compact syntax below follows the public docs (language_version, ledger,
+// witness, circuit, disclose). It has not been run through the Compact
+// compiler, and it is not a Nightstream circuit.
+//
+// What this is for: a private heartbeat, so the silence deadline is not a
+// public timer an observer can sit on. The Cardano firewall publishes
+// silent_after in the datum. That is a real limit of the preprod vault.
+// This file does not remove it.
+
+pragma language_version 0.16;
+
+import CompactStandardLibrary;
+
+export ledger vaultId: Bytes<32>;
+export ledger attestations: Counter;
+export ledger spentLeafMask: Uint<8>;
+
+witness heartbeatSeed(): Bytes<32>;
+
+// Prove knowledge of a seed bound to this vault. The seed stays off the
+// public ledger. This does not move the Cardano silent_after field.
+export circuit provePrivateHeartbeat(): [] {
+  const secret = heartbeatSeed();
+  const bound = persistentHash<Vector<2, Bytes<32>>>([vaultId, secret]);
+  assert(bound != default<Bytes<32>>, "empty commitment");
+  attestations.increment(1);
+}
+
+// Burn a leaf index in this contract's own state. This mask is not the
+// Cardano used_mask and not an Ethereum usedLeafMask. Nothing here syncs them.
+export circuit noteLeaf(leafIdx: Uint<8>): [] {
+  assert(leafIdx < 4, "leaf out of range");
+  const bit: Uint<8> = (1 as Uint<8>) << leafIdx;
+  assert((spentLeafMask & bit) == 0, "leaf already noted");
+  spentLeafMask = spentLeafMask | bit;
+}

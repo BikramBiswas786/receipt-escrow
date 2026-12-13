@@ -19,6 +19,8 @@ Cardano’s transaction id commits to the redeemers, so a signature carried insi
 
 Hash is blake2b-256. Winternitz uses w = 16: 64 nibbles plus a 3-nibble checksum, 67 chains. Verification walks each chain from head to tail. It does not index a list of 67 elements. A full check is about 1.15B CPU and 3.6M memory, under the preprod cap.
 
+Keccak was measured and did not fit that cap. The live signature is therefore not the hash Ethereum's PQ execution work uses. `evm/KeelFirewall.sol` is a keccak sketch. It does not verify this signature. See [cross-chain.md](cross-chain.md).
+
 ## Datum
 
 One unparameterized script. The authorizer lives in the datum, so every treasury can share one script hash and one CIP-33 reference script.
