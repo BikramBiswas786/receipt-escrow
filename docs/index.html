@@ -3,84 +3,90 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Keel · a lock that does not name today's key</title>
+  <title>Keel · migration envelope on Cardano preprod</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
-    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #0c1016; color: #e7edf6; }
-    main { max-width: 44rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
-    h1 { font-size: 1.85rem; line-height: 1.12; margin: .2rem 0 .5rem; }
-    h2 { font-size: 1.05rem; margin: 1.6rem 0 .45rem; }
-    p, li { color: #c5cedb; }
-    a { color: #9ec0ff; }
-    code, .mono { font-family: ui-monospace, monospace; font-size: .8rem; word-break: break-all; }
-    .eyebrow { color: #7d8ba0; letter-spacing: .08em; font-size: .72rem; text-transform: uppercase; }
-    .card { background: #151b24; border: 1px solid #2a3342; border-radius: 14px; padding: .9rem 1rem; margin: .7rem 0; }
-    .row { display: flex; justify-content: space-between; gap: .8rem; padding: .4rem 0; border-bottom: 1px solid #243041; }
+    body { margin: 0; font: 16px/1.55 system-ui, sans-serif; background: #090c12; color: #e8eef7; }
+    a { color: #8eb4ff; }
+    header { padding: 2.2rem 1.1rem 1.2rem; max-width: 52rem; margin: 0 auto; }
+    .eyebrow { color: #7f8da3; letter-spacing: .12em; font-size: .72rem; text-transform: uppercase; }
+    h1 { font-size: 2.4rem; line-height: 1.05; margin: .35rem 0 .6rem; letter-spacing: -.02em; }
+    .lede { font-size: 1.08rem; color: #c5d0e0; max-width: 38rem; }
+    main { max-width: 52rem; margin: 0 auto; padding: 0 1.1rem 3rem; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: .75rem; margin: 1.2rem 0; }
+    @media (min-width: 720px) { .grid { grid-template-columns: 1.2fr .8fr; } }
+    .card { background: #121824; border: 1px solid #243044; border-radius: 16px; padding: 1rem 1.05rem; }
+    .card h2 { margin: 0 0 .4rem; font-size: 1rem; }
+    .muted { color: #8b98ab; }
+    .mono { font-family: ui-monospace, monospace; font-size: .78rem; word-break: break-all; }
+    .ok { color: #7ddea8; }
+    .row { display: flex; justify-content: space-between; gap: .7rem; padding: .32rem 0; border-bottom: 1px solid #1e2838; }
     .row:last-child { border-bottom: 0; }
-    .k { color: #8b98ab; flex: 0 0 7.5rem; }
-    button { background: #2f6fed; color: white; border: 0; border-radius: 999px; padding: .7rem 1.15rem; font: inherit; }
+    button { background: #2f6fed; color: #fff; border: 0; border-radius: 999px; padding: .72rem 1.2rem; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .6; }
     table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-    th, td { text-align: left; padding: .35rem .3rem; border-bottom: 1px solid #243041; vertical-align: top; }
+    th, td { text-align: left; padding: .4rem .25rem; border-bottom: 1px solid #1e2838; vertical-align: top; }
     th { color: #8b98ab; font-weight: 600; }
-    .ok { color: #8ee0b0; }
-    pre { white-space: pre-wrap; background: #0e141c; border-radius: 10px; padding: .8rem; font-size: .78rem; }
+    pre { white-space: pre-wrap; background: #0c111a; border-radius: 10px; padding: .8rem; font-size: .75rem; color: #b7c3d4; }
+    .pill { display: inline-block; background: #1c2740; color: #9eb6e0; border-radius: 999px; padding: .15rem .55rem; font-size: .75rem; margin-right: .3rem; }
   </style>
 </head>
 <body>
-  <main>
+  <header>
     <div class="eyebrow">Cardano preprod · cardano-init · ContractsLibrary</div>
     <h1>Keel</h1>
-    <p>A migration envelope. The script is parameterized by a profile: family, issuer, and version. The datum must match that profile. The claim is a Keccak-256 commitment, not today's signature key.</p>
-    <p>Cardano still spends with Ed25519. Keel does not verify a lattice signature. ContractsLibrary <code>is_authorized</code> is called unmodified.</p>
-
-    <div class="card">
-      <div class="row"><span class="k">Shield</span><span class="mono" id="shield">addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e</span></div>
-      <div class="row"><span class="k">Profile</span><span>family keel · version 1 · issuer is the project key</span></div>
-      <div class="row"><span class="k">Held</span><span>10 tADA until 27 Dec 2026, 17:24 UTC. Preimage is not published.</span></div>
-      <div class="row"><span class="k">Tx</span><span class="mono"><a href="https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4">77f97c8b…f6f4</a></span></div>
-      <div class="row"><span class="k">Checks</span><span class="ok">29 passed. Profile refusals are S3, S4, S5.</span></div>
+    <p class="lede">A lock whose identity is a profile and a Keccak-256 commitment, not today's signature key. After the date, the beneficiary takes it with their current Cardano key, or the holder of the preimage takes it without that key.</p>
+    <p><span class="pill">29 checks</span><span class="pill">3 preprod locks</span><span class="pill">solo</span></p>
+  </header>
+  <main>
+    <div class="grid">
+      <div class="card">
+        <h2>Shield, the entry</h2>
+        <div class="row"><span class="muted">Address</span><span class="mono" id="shield">addr_test1wzp5dm494rd9r9e9gwpcsu8v70xge9yf4twuq9x26y4avvssn8d8e</span></div>
+        <div class="row"><span class="muted">Profile</span><span>family keel · version 1 · project key</span></div>
+        <div class="row"><span class="muted">Held</span><span>10 tADA until 27 Dec 2026, 17:24 UTC</span></div>
+        <div class="row"><span class="muted">Tx</span><span class="mono"><a href="https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4">77f97c8b…f6f4</a></span></div>
+        <div class="row"><span class="muted">Preimage</span><span class="ok">not in the repository</span></div>
+      </div>
+      <div class="card">
+        <h2>What it refuses</h2>
+        <p class="muted" style="margin:.2rem 0 .6rem">Wrong family, wrong issuer, wrong version, early claim, wrong preimage, unsigned key, other key, missing datum. Each is a named check.</p>
+        <p class="ok" style="margin:0">just test-on-chain · 29 checks · 0 failed</p>
+      </div>
     </div>
 
-    <button type="button" id="go">Read preprod</button>
+    <p><button type="button" id="go">Read preprod</button></p>
     <div id="live" class="card" hidden></div>
 
-    <h2>Two outputs, one script</h2>
+    <h2>The three locks</h2>
     <table>
-      <thead><tr><th></th><th>Open demo</th><th>Held</th></tr></thead>
+      <thead><tr><th></th><th>Shield</th><th>Seal, held</th><th>Seal, open</th></tr></thead>
       <tbody>
-        <tr><td>Locked</td><td>5 tADA</td><td>20 tADA</td></tr>
-        <tr><td>Opens</td><td>already</td><td>27 Dec 2026, 17:14 UTC</td></tr>
-        <tr><td>Preimage</td><td>published in the tests</td><td>not in the repository</td></tr>
+        <tr><td>Amount</td><td>10 tADA</td><td>20 tADA</td><td>5 tADA</td></tr>
+        <tr><td>Opens</td><td>27 Dec, 17:24</td><td>27 Dec, 17:14</td><td>already</td></tr>
+        <tr><td>Profile gate</td><td>yes</td><td>no</td><td>no</td></tr>
+        <tr><td>Preimage</td><td>unpublished</td><td>unpublished</td><td>in the tests</td></tr>
         <tr>
           <td>Tx</td>
-          <td><a href="https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6">51c55bdc…</a></td>
-          <td><a href="https://preprod.cardanoscan.io/transaction/e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee">e9741592…</a></td>
+          <td><a href="https://preprod.cardanoscan.io/transaction/77f97c8b3710a85ddc522f56092dbf0ef4781290c23e8a64a3eaba731a6af6f4">77f97c8b</a></td>
+          <td><a href="https://preprod.cardanoscan.io/transaction/e97415921b5a5b5337b68695fa845afadc65c5d5ce0962d0657823b0c5c578ee">e9741592</a></td>
+          <td><a href="https://preprod.cardanoscan.io/transaction/51c55bdc3d40219ab0540dec0b99d75d0b801ae4f856385724eeb2f94891cbb6">51c55bdc</a></td>
         </tr>
       </tbody>
     </table>
-    <p>The 5 tADA output carries the reference script and the inline datum. Its claim hash is <span class="mono">df6bb581ae48ea3b3624f8958e3c2e1766af40597af33fd4a92c702cf2bcd2ff</span>. The held claim hash is <span class="mono">f18cb576db6171abbdf669795798666d8970c21cc37c29f280954d647f21efd5</span>.</p>
 
-    <h2>Ten minutes, no wallet</h2>
-    <ol>
-      <li>Press Read preprod. The call is public Koios. No key.</li>
-      <li>Confirm the script address holds both amounts.</li>
-      <li>Open either transaction. The datum's first field is the claim hash.</li>
-      <li>Developers: <span class="mono">just test-on-chain</span> must end with 29 checks, 0 errors.</li>
-    </ol>
-    <p>The page cannot spend. The held preimage is not published. Nothing here moves mainnet ADA.</p>
+    <h2>How a claim works</h2>
+    <div class="card">
+      <p style="margin:.2rem 0"><b>By key.</b> After the date, the beneficiary signs and ContractsLibrary <code>is_authorized</code> accepts the authorizer. The authorizer is a parameter, so the same script can sit behind a key or behind another script. This deployment uses a key.</p>
+      <p style="margin:.2rem 0"><b>By preimage.</b> Reveal the bytes whose Keccak-256 is the claim hash. The script does not ask for the old key. That is the path that survives a later signature scheme.</p>
+    </div>
 
-    <h2>The two ways out</h2>
-    <ul>
-      <li><b>By key.</b> The beneficiary signs, and ContractsLibrary <code>is_authorized</code> accepts the authorizer. The authorizer is a script parameter, so the same validator can sit behind a key or behind another script. This deployment uses a key.</li>
-      <li><b>By preimage.</b> Reveal the bytes whose Keccak-256 is the claim hash. The script does not ask for the old key.</li>
-    </ul>
-
-    <h2>The desk</h2>
-    <p>The locker pays 0.5% at lock time, 2 ADA floor. A 50,000 ADA payroll is 250 ADA. The script is the same for every customer. What changes is the parameter, the datum, and the evidence pack.</p>
+    <h2>What this is not</h2>
+    <p class="muted">Not a lattice check. Not ML-DSA. Cardano still spends with Ed25519, and the Aiken proof is elliptic-curve. Not mainnet. Not an external audit. The commitment is the part that does not have to be re-issued.</p>
 
     <h2>Code</h2>
-    <p><a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. The slug is the cardano-init name. The product is Keel. Spec <span class="mono">spec/seal.md</span>. Self-review, not an external audit, <span class="mono">spec/review.md</span>. Evidence <span class="mono">evidence/preprod-keel.json</span>.</p>
+    <p><a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. The slug is the cardano-init name. Spec <span class="mono">spec/shield.md</span>. Evidence <span class="mono">evidence/preprod-keel.json</span>. Ten-minute path <span class="mono">docs/TRY.md</span>.</p>
     <pre id="raw">Live read has not run yet.</pre>
   </main>
   <script>
@@ -95,8 +101,10 @@
       return res.json();
     }
     document.getElementById("go").onclick = async () => {
+      const btn = document.getElementById("go");
       const live = document.getElementById("live");
       const raw = document.getElementById("raw");
+      btn.disabled = true;
       live.hidden = false;
       live.textContent = "Reading public preprod Koios…";
       try {
@@ -107,12 +115,14 @@
         const balance = info[0] ? info[0].balance : "0";
         const ada = (Number(balance) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
         const n = Array.isArray(utxos) ? utxos.length : 0;
-        live.innerHTML = "<div class='row'><span class='k'>Balance</span><span>" + ada + " tADA</span></div>"
-          + "<div class='row'><span class='k'>Outputs</span><span>" + n + " at this script</span></div>"
-          + "<div class='row'><span class='k'>Source</span><span>preprod.koios.rest</span></div>";
+        live.innerHTML = "<div class='row'><span class='muted'>Balance</span><span>" + ada + " tADA</span></div>"
+          + "<div class='row'><span class='muted'>Outputs</span><span>" + n + "</span></div>"
+          + "<div class='row'><span class='muted'>Source</span><span>preprod.koios.rest</span></div>";
         raw.textContent = JSON.stringify({ address: info, utxos }, null, 2);
       } catch (err) {
         live.textContent = String(err);
+      } finally {
+        btn.disabled = false;
       }
     };
   </script>
