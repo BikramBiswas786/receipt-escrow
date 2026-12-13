@@ -33,6 +33,14 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Frontend (static, preprod Koios) ---
+# Serves docs/ against the public preprod indexer. No key required.
+# Set BLOCKFROST_PROJECT_ID or KOIOS_URL in the environment if you want the
+# page to use a different provider; the shipped page uses Koios by default.
+frontend:
+    @echo 'frontend on http://127.0.0.1:8080/  (preprod, public Koios)'
+    python3 -m http.server 8080 --directory docs
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'

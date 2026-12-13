@@ -151,6 +151,47 @@
       ],
       "compiledCode": "590159010100229800aba2aba1aab9faab9eaab9dab9a48888896600264646644b30013370e900118031baa00189919912cc004cdc3a400060126ea80062646530013758601c601e003300e300c3754601c60186ea8c038006601c60186ea800d2225980099b8748008c038dd5001456600266e24dd69808980918079baa001375a6022601e6ea800a264b300133001004375c602460206ea800a2b30013370e900018079baa0158998008021bae30123010375402b132330010013756602600e44b30010018a508acc004cdd780b9808980a000c528c4cc008008c0540050102026403914a0807088c8cc00400400c896600200314a115980099b8f375c602a00200714a31330020023016001404480a2294100d45900d0c038004c034c034c034c034c034c034c028dd51806003c5900818050009805180580098039baa0018b200a30070013007300800130070013003375400f149a26cac80081",
       "hash": "80f0c421e3039808618426135ffde5a5818dc3b77e6d772b440b45db"
+    },
+    {
+      "title": "seal.seal.spend",
+      "datum": {
+        "title": "datum",
+        "schema": {
+          "$ref": "#/definitions/seal~1Seal"
+        }
+      },
+      "redeemer": {
+        "title": "redeemer",
+        "schema": {
+          "$ref": "#/definitions/seal~1Claim"
+        }
+      },
+      "parameters": [
+        {
+          "title": "authorizer",
+          "schema": {
+            "$ref": "#/definitions/cardano~1address~1Credential"
+          }
+        }
+      ],
+      "compiledCode": "5901c4010100229800aba2aba1aab9faab9eaab9dab9a48888896600264653001300700198039804000cdc3a400530070024888966002600460106ea800e26466453001159800980098059baa002899194c004dd618081808800cc040c038dd5180818071baa3010001980818071baa004488966002601460206ea800a2b3001337126eb4c04cc050c050c044dd50009bad301330113754005159800980318081baa00c8992cc004cc004010dd7180a180a98091baa0028acc004c01cc044dd500bc4cc004010dd7180a18091baa017899198008009bab30150072259800800c528456600266ebc064c04cc0580062946266004004602e002809101520208a50404044646600200200644b30010018a508acc004cdc79bae30170010038a51899801001180c000a026405913371e6f1cdd7180998089baa00c375c602660226ea800500f4528201e8b201e180800098079807980798079807980798061baa0048b201498059baa0079807001a444b300130040028acc004c03cdd5005400e2c80822b30013008002899192cc004c05000a00b1640486eb8c048004c03cdd500545900d201a180618068009b8748000c024dd5001c590070c01c004c00cdd5003c52689b2b20021",
+      "hash": "f3156bc7e5182eccd39a9bd82c6ea9122ccbf9c8dc62d572602e3998"
+    },
+    {
+      "title": "seal.seal.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "parameters": [
+        {
+          "title": "authorizer",
+          "schema": {
+            "$ref": "#/definitions/cardano~1address~1Credential"
+          }
+        }
+      ],
+      "compiledCode": "5901c4010100229800aba2aba1aab9faab9eaab9dab9a48888896600264653001300700198039804000cdc3a400530070024888966002600460106ea800e26466453001159800980098059baa002899194c004dd618081808800cc040c038dd5180818071baa3010001980818071baa004488966002601460206ea800a2b3001337126eb4c04cc050c050c044dd50009bad301330113754005159800980318081baa00c8992cc004cc004010dd7180a180a98091baa0028acc004c01cc044dd500bc4cc004010dd7180a18091baa017899198008009bab30150072259800800c528456600266ebc064c04cc0580062946266004004602e002809101520208a50404044646600200200644b30010018a508acc004cdc79bae30170010038a51899801001180c000a026405913371e6f1cdd7180998089baa00c375c602660226ea800500f4528201e8b201e180800098079807980798079807980798061baa0048b201498059baa0079807001a444b300130040028acc004c03cdd5005400e2c80822b30013008002899192cc004c05000a00b1640486eb8c048004c03cdd500545900d201a180618068009b8748000c024dd5001c590070c01c004c00cdd5003c52689b2b20021",
+      "hash": "f3156bc7e5182eccd39a9bd82c6ea9122ccbf9c8dc62d572602e3998"
     }
   ],
   "definitions": {
@@ -246,6 +287,52 @@
           "dataType": "constructor",
           "index": 0,
           "fields": [
+            {
+              "title": "beneficiary",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            },
+            {
+              "title": "unlock_after",
+              "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
+    },
+    "seal/Claim": {
+      "title": "Claim",
+      "anyOf": [
+        {
+          "title": "ByKey",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": []
+        },
+        {
+          "title": "ByPreimage",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": [
+            {
+              "$ref": "#/definitions/ByteArray"
+            }
+          ]
+        }
+      ]
+    },
+    "seal/Seal": {
+      "title": "Seal",
+      "description": "A migration seal. The claim identity is a Keccak-256 commitment, not the\n signature scheme that happens to be on the chain today. After `unlock_after`\n the value can be taken by the current beneficiary key, or by whoever can\n open the commitment. The authorizer is a ContractsLibrary credential, so the\n same script can sit behind a key or behind another script.",
+      "anyOf": [
+        {
+          "title": "Seal",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "claim_hash",
+              "$ref": "#/definitions/ByteArray"
+            },
             {
               "title": "beneficiary",
               "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
