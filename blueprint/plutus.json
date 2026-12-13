@@ -1,0 +1,262 @@
+{
+  "preamble": {
+    "title": "receipt-escrow/on-chain",
+    "description": "On-chain validators for receipt-escrow",
+    "version": "0.0.0",
+    "plutusVersion": "v3",
+    "compiler": {
+      "name": "Aiken",
+      "version": "v1.1.24+bacbeb3"
+    },
+    "license": "Apache-2.0"
+  },
+  "validators": [
+    {
+      "title": "giftcard.gift_card.mint",
+      "redeemer": {
+        "title": "rdmr",
+        "schema": {
+          "$ref": "#/definitions/giftcard~1Action"
+        }
+      },
+      "parameters": [
+        {
+          "title": "token_name",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "utxo_ref",
+          "schema": {
+            "$ref": "#/definitions/cardano~1transaction~1OutputReference"
+          }
+        }
+      ],
+      "compiledCode": "59018b0101002229800aba2aba1aba0aab9faab9eaab9dab9a9bae0034888888896600264653001300900198049805000cdc3a400130090024888966002600460126ea800e2646644b300130050018acc004c034dd5003c00a2c80722b30013370e9001000c566002601a6ea801e00516403916402c80584c8c9660026022003132332259800980418079baa00a8acc004c020c03cdd519198008009bac30140062259800800c5300103d87a80008992cc004cdd7980b18099baa001019899ba548000cc0540052f5c113300300330170024044602a002809a2b30013370e9001000c4cdc7801006c528201c8b201c8acc004cdc3a400200313371e00401b14a0807100e1bae300d001375a601c00260200031640386464660020026eacc044c048c048c048c04800c8966002003003899192cc004cdc8803800c56600266e3c01c00626eacc04400a00a807a266008008602a0068078dd718078009809000a02014bd6f7b63018059baa002300a375400a6eb8c034c028dd5001c590080c024004c010dd5004c52689b2b200401",
+      "hash": "876dbae38b2798316a0e0286c927477721d3cf0d8d035069a1964779"
+    },
+    {
+      "title": "giftcard.gift_card.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "parameters": [
+        {
+          "title": "token_name",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "utxo_ref",
+          "schema": {
+            "$ref": "#/definitions/cardano~1transaction~1OutputReference"
+          }
+        }
+      ],
+      "compiledCode": "59018b0101002229800aba2aba1aba0aab9faab9eaab9dab9a9bae0034888888896600264653001300900198049805000cdc3a400130090024888966002600460126ea800e2646644b300130050018acc004c034dd5003c00a2c80722b30013370e9001000c566002601a6ea801e00516403916402c80584c8c9660026022003132332259800980418079baa00a8acc004c020c03cdd519198008009bac30140062259800800c5300103d87a80008992cc004cdd7980b18099baa001019899ba548000cc0540052f5c113300300330170024044602a002809a2b30013370e9001000c4cdc7801006c528201c8b201c8acc004cdc3a400200313371e00401b14a0807100e1bae300d001375a601c00260200031640386464660020026eacc044c048c048c048c04800c8966002003003899192cc004cdc8803800c56600266e3c01c00626eacc04400a00a807a266008008602a0068078dd718078009809000a02014bd6f7b63018059baa002300a375400a6eb8c034c028dd5001c590080c024004c010dd5004c52689b2b200401",
+      "hash": "876dbae38b2798316a0e0286c927477721d3cf0d8d035069a1964779"
+    },
+    {
+      "title": "giftcard.redeem.spend",
+      "datum": {
+        "title": "_datum",
+        "schema": {
+          "$ref": "#/definitions/Data"
+        }
+      },
+      "redeemer": {
+        "title": "_redeemer",
+        "schema": {
+          "$ref": "#/definitions/Data"
+        }
+      },
+      "parameters": [
+        {
+          "title": "token_name",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "policy_id",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        }
+      ],
+      "compiledCode": "58e20101002229800aba2aba1aab9faab9eaab9dab9a9bae0039bae0024888888896600264646644b30013370e900118041baa0018994c004c0300066018601a0033232330010013756601c601e601e601e601e60186ea8c03801c8966002003003899192cc004cdc8805800c56600266e3c02c00626eacc03c00a00a806a26600800860240068068dd718068009807800a01c14bd6f7b6302444b300130100018992cc004cdc3a40026eb4c038006266e3cdd71806800805c5282018300f0018b201c18049baa0018b200e30090013009300a001300900130053754013149a26cac8019",
+      "hash": "8852c93eced77bf2f47bf8dcfae478e32556b98df0533235f8cf7655"
+    },
+    {
+      "title": "giftcard.redeem.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "parameters": [
+        {
+          "title": "token_name",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "policy_id",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        }
+      ],
+      "compiledCode": "58e20101002229800aba2aba1aab9faab9eaab9dab9a9bae0039bae0024888888896600264646644b30013370e900118041baa0018994c004c0300066018601a0033232330010013756601c601e601e601e601e60186ea8c03801c8966002003003899192cc004cdc8805800c56600266e3c02c00626eacc03c00a00a806a26600800860240068068dd718068009807800a01c14bd6f7b6302444b300130100018992cc004cdc3a40026eb4c038006266e3cdd71806800805c5282018300f0018b201c18049baa0018b200e30090013009300a001300900130053754013149a26cac8019",
+      "hash": "8852c93eced77bf2f47bf8dcfae478e32556b98df0533235f8cf7655"
+    },
+    {
+      "title": "receipt.receipt.spend",
+      "datum": {
+        "title": "datum",
+        "schema": {
+          "$ref": "#/definitions/receipt~1Receipt"
+        }
+      },
+      "redeemer": {
+        "title": "_redeemer",
+        "schema": {
+          "$ref": "#/definitions/Data"
+        }
+      },
+      "parameters": [
+        {
+          "title": "authorizer",
+          "schema": {
+            "$ref": "#/definitions/cardano~1address~1Credential"
+          }
+        }
+      ],
+      "compiledCode": "590159010100229800aba2aba1aab9faab9eaab9dab9a48888896600264646644b30013370e900118031baa00189919912cc004cdc3a400060126ea80062646530013758601c601e003300e300c3754601c60186ea8c038006601c60186ea800d2225980099b8748008c038dd5001456600266e24dd69808980918079baa001375a6022601e6ea800a264b300133001004375c602460206ea800a2b30013370e900018079baa0158998008021bae30123010375402b132330010013756602600e44b30010018a508acc004cdd780b9808980a000c528c4cc008008c0540050102026403914a0807088c8cc00400400c896600200314a115980099b8f375c602a00200714a31330020023016001404480a2294100d45900d0c038004c034c034c034c034c034c034c028dd51806003c5900818050009805180580098039baa0018b200a30070013007300800130070013003375400f149a26cac80081",
+      "hash": "80f0c421e3039808618426135ffde5a5818dc3b77e6d772b440b45db"
+    },
+    {
+      "title": "receipt.receipt.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "parameters": [
+        {
+          "title": "authorizer",
+          "schema": {
+            "$ref": "#/definitions/cardano~1address~1Credential"
+          }
+        }
+      ],
+      "compiledCode": "590159010100229800aba2aba1aab9faab9eaab9dab9a48888896600264646644b30013370e900118031baa00189919912cc004cdc3a400060126ea80062646530013758601c601e003300e300c3754601c60186ea8c038006601c60186ea800d2225980099b8748008c038dd5001456600266e24dd69808980918079baa001375a6022601e6ea800a264b300133001004375c602460206ea800a2b30013370e900018079baa0158998008021bae30123010375402b132330010013756602600e44b30010018a508acc004cdd780b9808980a000c528c4cc008008c0540050102026403914a0807088c8cc00400400c896600200314a115980099b8f375c602a00200714a31330020023016001404480a2294100d45900d0c038004c034c034c034c034c034c034c028dd51806003c5900818050009805180580098039baa0018b200a30070013007300800130070013003375400f149a26cac80081",
+      "hash": "80f0c421e3039808618426135ffde5a5818dc3b77e6d772b440b45db"
+    }
+  ],
+  "definitions": {
+    "ByteArray": {
+      "dataType": "bytes"
+    },
+    "Data": {
+      "title": "Data",
+      "description": "Any Plutus data."
+    },
+    "Int": {
+      "dataType": "integer"
+    },
+    "aiken/crypto/ScriptHash": {
+      "title": "ScriptHash",
+      "dataType": "bytes"
+    },
+    "aiken/crypto/VerificationKeyHash": {
+      "title": "VerificationKeyHash",
+      "dataType": "bytes"
+    },
+    "cardano/address/Credential": {
+      "title": "Credential",
+      "description": "A general structure for representing an on-chain `Credential`.\n\n Credentials are always one of two kinds: a direct public/private key\n pair, or a script (native or Plutus).",
+      "anyOf": [
+        {
+          "title": "VerificationKey",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            }
+          ]
+        },
+        {
+          "title": "Script",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": [
+            {
+              "$ref": "#/definitions/aiken~1crypto~1ScriptHash"
+            }
+          ]
+        }
+      ]
+    },
+    "cardano/transaction/OutputReference": {
+      "title": "OutputReference",
+      "description": "An `OutputReference` is a unique reference to an output on-chain. The `output_index`\n corresponds to the position in the output list of the transaction (identified by its id)\n that produced that output",
+      "anyOf": [
+        {
+          "title": "OutputReference",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "transaction_id",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "output_index",
+              "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
+    },
+    "giftcard/Action": {
+      "title": "Action",
+      "description": "Redeemer for the gift-card minting policy.",
+      "anyOf": [
+        {
+          "title": "Mint",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": []
+        },
+        {
+          "title": "Burn",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": []
+        }
+      ]
+    },
+    "receipt/Receipt": {
+      "title": "Receipt",
+      "description": "A locked receipt. The beneficiary may take it only after `unlock_after`\n (POSIX milliseconds) and only if the authorizer credential is satisfied.",
+      "anyOf": [
+        {
+          "title": "Receipt",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "beneficiary",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            },
+            {
+              "title": "unlock_after",
+              "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
