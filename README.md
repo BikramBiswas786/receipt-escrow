@@ -11,17 +11,31 @@ Two ways to lock value:
 - **Gift card.** The generated one-shot mint. One token is minted against a seed UTxO. Redeeming burns that token and releases the locked assets.
 - **Receipt.** A deadline lock. The datum is a beneficiary and an unlock time. The spend is allowed only when the transaction validity starts at or after that time, the beneficiary signs, and ContractsLibrary `is_authorized` accepts the authorizer credential (a key, or another script via withdraw-0).
 
-`just test-on-chain` runs 7 checks. `just test-off-chain` runs the MeshJS unit tests. The Yaci integration test needs Docker, which this build machine does not have, so that one test is skipped until a devnet is running.
+`just test-on-chain` runs 7 checks. `just test-off-chain` runs the MeshJS unit tests.
 
-## Compiled scripts
+## Preprod
 
-These are the hashes in `on-chain/plutus.json` after `just build-on-chain`. They are not preprod addresses. A preprod submit needs a funded wallet and `DEMETER_API_KEY` (see `off-chain/.env.example`).
+The receipt script is parameterised by a verification-key credential. Applied to the project wallet's payment key, the preprod script is:
+
+| | |
+| --- | --- |
+| Script hash | `c3f3aaa86ddb6284f775d562b578b41ed68a8448415027698744bed1` |
+| Script address | `addr_test1wrpl824gdhdk9p8hwh2k9dtcks0ddz5yfpq4qfmfsazta5gcwag8g` |
+| Faucet address | `addr_test1qrce8jsfyd5da2qayy0rsa5mhe8cufnv3nstsk6rx5mxhzr482t04hvauk79zc3le9yc40uauw5t02zleuupledvfwyss3qrpz` |
+
+The public faucet at `faucet.preprod.world.dev.cardano.org` refused this machine (it wants a captcha or an API key), so that address has no UTxO yet. Paste the faucet address into the faucet, then the same page below will show the balance.
+
+Hosted page: `docs/index.html`, served against preprod Koios. No API key.
+
+Unapplied blueprint hashes, from `on-chain/plutus.json`:
 
 | Validator | Hash |
 | --- | --- |
 | `giftcard.gift_card` | `876dbae38b2798316a0e0286c927477721d3cf0d8d035069a1964779` |
 | `giftcard.redeem` | `8852c93eced77bf2f47bf8dcfae478e32556b98df0533235f8cf7655` |
 | `receipt.receipt` | `80f0c421e3039808618426135ffde5a5818dc3b77e6d772b440b45db` |
+
+A desk can charge a fee to lock an invoice at the receipt address until a date, then release it to the beneficiary. That fee is the business.
 
 ## Architecture
 

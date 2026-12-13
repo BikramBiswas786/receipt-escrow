@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>receipt-escrow · preprod</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font: 16px/1.45 system-ui, sans-serif; background: #0e1116; color: #e8edf5; }
+    main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .4rem; }
+    p, li { color: #c5cedb; }
+    code, .addr { font-family: ui-monospace, monospace; font-size: .85rem; word-break: break-all; }
+    .card { background: #171c24; border: 1px solid #2a3342; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+    a { color: #8eb6ff; }
+    button { background: #2f6fed; color: white; border: 0; border-radius: 999px; padding: .6rem 1rem; font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>receipt-escrow</h1>
+    <p>A Cardano preprod deadline lock. The spend needs the unlock time, the beneficiary's signature, and ContractsLibrary <code>is_authorized</code>.</p>
+    <div class="card">
+      <div>Script address</div>
+      <div class="addr" id="script">addr_test1wrpl824gdhdk9p8hwh2k9dtcks0ddz5yfpq4qfmfsazta5gcwag8g</div>
+      <div>Script hash <code>c3f3aaa86ddb6284f775d562b578b41ed68a8448415027698744bed1</code></div>
+    </div>
+    <div class="card">
+      <div>Wallet to fund</div>
+      <div class="addr" id="wallet">addr_test1qrce8jsfyd5da2qayy0rsa5mhe8cufnv3nstsk6rx5mxhzr482t04hvauk79zc3le9yc40uauw5t02zleuupledvfwyss3qrpz</div>
+      <p>Paste that address into the <a href="https://faucet.preprod.world.dev.cardano.org/basic-faucet">preprod faucet</a>. This page reads the balance from Koios. It does not ask for a key.</p>
+      <button type="button" id="go">Read preprod</button>
+      <pre id="out">Not read yet.</pre>
+    </div>
+    <p>Repo <a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>.</p>
+  </main>
+  <script>
+    const wallet = document.getElementById("wallet").textContent.trim();
+    const script = document.getElementById("script").textContent.trim();
+    async function info(address) {
+      const res = await fetch("https://preprod.koios.rest/api/v1/address_info", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ _addresses: [address] }),
+      });
+      if (!res.ok) throw new Error("Koios " + res.status);
+      return res.json();
+    }
+    document.getElementById("go").onclick = async () => {
+      const out = document.getElementById("out");
+      out.textContent = "Reading…";
+      try {
+        const [w, s] = await Promise.all([info(wallet), info(script)]);
+        out.textContent = JSON.stringify({ wallet: w, script: s }, null, 2);
+      } catch (err) {
+        out.textContent = String(err);
+      }
+    };
+  </script>
+</body>
+</html>
