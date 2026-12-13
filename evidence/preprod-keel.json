@@ -5,10 +5,11 @@
   "repository": "https://github.com/BikramBiswas786/receipt-escrow",
   "checks": {
     "command": "just test-on-chain",
-    "total": 37,
+    "total": 45,
     "failed": 0,
     "shield": 20,
     "seal": 10,
+    "wots": 8,
     "scaffold": 7
   },
   "fee": "none. The script does not charge one.",
@@ -29,6 +30,25 @@
     "claimHash": "d6649790221c23af4250de8b4158d455a723f3d32d84676e063277f771d85bd8",
     "outputBound": true,
     "note": "Preimage is not in the repository. Reference script is on this output."
+  },
+  "wots": {
+    "role": "hash-based claim, no Ed25519 path",
+    "address": "addr_test1wrze0wnd5emmdkk493khn5ta7e247aaxxuun5k4wc63wnfsmtpjv2",
+    "scriptHash": "c597ba6da677b6dad52c6d79d17df6555f77a637393a5aaec6a2e9a6",
+    "tx": "71103f0d86ae9056d880d21971e708f7d4531d13b105ce7035653b29c2a5c023",
+    "lovelace": "20000000",
+    "unlockAfter": 1798400895283,
+    "unlockAfterUtc": "2026-12-27T19:48:15Z",
+    "beneficiary": "c597ba6da677b6dad52c6d79d17df6555f77a637393a5aaec6a2e9a6",
+    "requireScript": true,
+    "referenceScript": true,
+    "publicKey": [
+      "33d21bed95d0964a0147cdc61acbd494f6d8249f2e800c502ec3615cfc639911",
+      "877a60bcc70a9054cf4e57859ffce1d13bb8cde22b2174da62d384150fd7128d",
+      "65126a0e85e52824086da26f7a8f1a39fd06fe74e9cbb9acc2204a379225e87a",
+      "22e3cc3864b14f71886c6e572163feebd0dce280f5ded26465767d28ffffe741"
+    ],
+    "note": "Secrets are not in the repository. Release pays this script, not a verification key."
   },
   "seal": {
     "role": "same payout rule, no profile fields",

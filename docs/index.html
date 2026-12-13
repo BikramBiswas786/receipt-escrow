@@ -36,8 +36,8 @@
   <header>
     <div class="eyebrow">Cardano preprod · cardano-init · ContractsLibrary</div>
     <h1>Keel</h1>
-    <p class="lede">A lock whose identity is a Keccak-256 commitment, not today's signature key. After the date, the beneficiary's key or the preimage can spend it, and both must pay the beneficiary named in the datum. A copier who sees the preimage cannot choose a new address.</p>
-    <p><span class="pill">37 checks</span><span class="pill">output bound</span><span class="pill">no fee</span></p>
+    <p class="lede">A lock whose identity is a Keccak-256 commitment, plus a Winternitz vault that does not use Ed25519 for the claim. After the date, a spend must pay the beneficiary in the datum. The WOTS vault can refuse a classical key output and pay a script instead.</p>
+    <p><span class="pill">45 checks</span><span class="pill">output bound</span><span class="pill">WOTS vault</span><span class="pill">no fee</span></p>
   </header>
   <main>
     <div class="grid">
@@ -52,7 +52,7 @@
       <div class="card">
         <h2>What it refuses</h2>
         <p class="muted" style="margin:.2rem 0 .6rem">Wrong address, short payment, split, kept token, empty family, wrong issuer, version 0, early claim, wrong preimage. Each is a named check.</p>
-        <p class="ok" style="margin:0">just test-on-chain · 37 checks · 0 failed</p>
+        <p class="ok" style="margin:0">just test-on-chain · 45 checks · 0 failed</p>
       </div>
     </div>
 
@@ -61,29 +61,31 @@
 
     <h2>The current locks</h2>
     <table>
-      <thead><tr><th></th><th>Shield, the entry</th><th>Seal</th></tr></thead>
+      <thead><tr><th></th><th>Shield</th><th>Seal</th><th>WOTS vault</th></tr></thead>
       <tbody>
-        <tr><td>Amount</td><td>15 tADA</td><td>20 tADA</td></tr>
-        <tr><td>Opens</td><td>27 Dec, 19:27 UTC</td><td>27 Dec, 19:28 UTC</td></tr>
-        <tr><td>Output bound</td><td>yes</td><td>yes</td></tr>
-        <tr><td>Preimage</td><td>unpublished</td><td>unpublished</td></tr>
+        <tr><td>Amount</td><td>15 tADA</td><td>20 tADA</td><td>20 tADA</td></tr>
+        <tr><td>Opens</td><td>27 Dec, 19:27</td><td>27 Dec, 19:28</td><td>27 Dec, 19:48</td></tr>
+        <tr><td>Claim</td><td>hash or key</td><td>hash or key</td><td>Winternitz only</td></tr>
+        <tr><td>Pays</td><td>named key</td><td>named key</td><td>this script</td></tr>
         <tr>
           <td>Tx</td>
           <td><a href="https://preprod.cardanoscan.io/transaction/e4936ea0ee1a6f74f77734d9ef839cc76d03da1ccda1b2539ed8ea6572eb3360">e4936ea0</a></td>
           <td><a href="https://preprod.cardanoscan.io/transaction/0df998dd9ca5c7e52a32e5e426b94f3f1334a9fb6f65253fe62cf341ae874581">0df998dd</a></td>
+          <td><a href="https://preprod.cardanoscan.io/transaction/71103f0d86ae9056d880d21971e708f7d4531d13b105ce7035653b29c2a5c023">71103f0d</a></td>
         </tr>
       </tbody>
     </table>
-    <p class="muted">Earlier locks at the old addresses do not bind the output. They are not this script. Do not reveal a preimage against them.</p>
+    <p class="muted">WOTS address <span class="mono">addr_test1wrze0wnd5emmdkk493khn5ta7e247aaxxuun5k4wc63wnfsmtpjv2</span>. Reference script is on that output. Earlier locks at the old addresses do not bind the output.</p>
 
     <h2>How a claim works</h2>
     <div class="card">
       <p style="margin:.2rem 0"><b>By key.</b> After the date, the beneficiary signs and ContractsLibrary <code>is_authorized</code> accepts the authorizer. The authorizer is a parameter, so the same script can sit behind a key or behind another script. This deployment uses a key.</p>
       <p style="margin:.2rem 0"><b>By preimage.</b> Reveal the bytes whose Keccak-256 is the claim hash. The script still pays the beneficiary in the datum. A mempool observer who copies the redeemer and changes the address is refused.</p>
+      <p style="margin:.2rem 0"><b>By WOTS.</b> A four-chain Winternitz signature on one byte. No Ed25519 on this path. With <code>require_script</code>, the output must be a script credential. CLI: <span class="mono">node off-chain/scripts/keel.mjs keygen</span>.</p>
     </div>
 
     <h2>What this is not</h2>
-    <p class="muted">Not a lattice check. Not ML-DSA. The key path is Ed25519, and after the date that path is enough. The hash does not make the lock post-quantum. Not a protocol fee. Not mainnet. Not an external audit.</p>
+    <p class="muted">Not a lattice check. Not ML-DSA. The shield's key path is Ed25519. The WOTS vault is a one-time hash signature, not a NIST lattice scheme. Not a protocol fee. Not mainnet. Not an external audit. Not a KMS adapter.</p>
 
     <h2>Code</h2>
     <p><a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. The slug is the cardano-init name. Spec <span class="mono">spec/shield.md</span>. Evidence <span class="mono">evidence/preprod-keel.json</span>. Ten-minute path <span class="mono">docs/TRY.md</span>.</p>

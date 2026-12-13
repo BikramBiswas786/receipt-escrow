@@ -1,8 +1,8 @@
 # Keel
 
-Keel is a Cardano migration envelope. One script per authorizer. Family and version are fields of the datum, not script parameters, so a new label does not mint a new script hash. The claim is a Keccak-256 commitment. After the date, the beneficiary's current key or the preimage can spend, and both paths must pay the beneficiary named in the datum. A transaction that reveals the preimage and pays someone else is refused.
+Keel is a Cardano migration envelope, plus a hash-based one-time vault. The shield and the seal use a Keccak-256 commitment and must pay the beneficiary named in the datum. The WOTS vault does not use Ed25519 for the claim: it verifies a Winternitz signature (w = 16, four keccak chains) and, when `require_script` is set, pays a script address rather than a classical key.
 
-This is not a lattice check. The key path is Ed25519. An OR with a hash does not raise that path above Ed25519. Forging the beneficiary key still spends the output, to the beneficiary address that key controls. ContractsLibrary `is_authorized` is called unmodified. This deployment uses a key. There is no protocol fee.
+This is not a lattice check and not ML-DSA. The shield's key path is still Ed25519. The WOTS path is a one-time hash signature on one byte, sized to fit Plutus. ContractsLibrary `is_authorized` is called unmodified on the shield and the seal. There is no protocol fee.
 
 The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0`.
 
@@ -34,6 +34,16 @@ The entry is the shield deployed after the output check. Family `6b65656c` (`kee
 
 The seal, same payout rule, no profile fields, is a second lock on its own script. 20 tADA, closed until 2026-12-27 19:28 UTC. Preimage is not in the repository.
 
+The WOTS vault is the hash-based claim. No Ed25519 path on the spend. `require_script` is true, so the release pays this same script (CIP-33 reference script is on the output; a later spend can reference it instead of carrying the bytes). 20 tADA, closed until 2026-12-27 19:48 UTC. Secrets are not in the repository.
+
+| | |
+| --- | --- |
+| Address | `addr_test1wrze0wnd5emmdkk493khn5ta7e247aaxxuun5k4wc63wnfsmtpjv2` |
+| Script hash | `c597ba6da677b6dad52c6d79d17df6555f77a637393a5aaec6a2e9a6` |
+| Transaction | [`71103f0d…`](https://preprod.cardanoscan.io/transaction/71103f0d86ae9056d880d21971e708f7d4531d13b105ce7035653b29c2a5c023) |
+| Beneficiary | the vault script itself |
+| CLI | `node off-chain/scripts/keel.mjs keygen` |
+
 | | |
 | --- | --- |
 | Address | `addr_test1wprtsz2tqyw63djl9ypgrv2a79j6297lzyn63cgeaf0sg6s3acrh9` |
@@ -53,7 +63,7 @@ Funding: [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421ce
 
 ## Rules, and the check that covers each one
 
-`just test-on-chain` runs 37 checks, 0 failures. Twenty are the shield. Ten are the seal. Seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/seal.md](spec/seal.md) and [spec/shield.md](spec/shield.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
+`just test-on-chain` runs 45 checks, 0 failures. Twenty are the shield. Ten are the seal. Eight are the WOTS vault (four library, four spend). Seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/seal.md](spec/seal.md), [spec/shield.md](spec/shield.md), [spec/wots.md](spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
 
 | Rule | What it says | Check |
 | --- | --- | --- |
