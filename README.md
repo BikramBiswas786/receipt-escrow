@@ -24,7 +24,9 @@ Live on preprod. One unparameterized script, so the reference script on the outp
 | Silence extended to | 2026-12-27 21:23 UTC |
 | Ceremony | `node off-chain/scripts/firewall-cli.mjs ceremony` |
 
-The ceremony command is a software signer. It splits a fresh seed 2-of-3 in this process, rebuilds it from two shares, and prints the public root only. `node off-chain/scripts/firewall-cli.mjs pkcs11` refuses to sign unless `KEEL_PKCS11_MODULE` loads. It is not a hardware module and not a certification.
+The ceremony command is a software signer. It splits a fresh seed 2-of-3 in this process, rebuilds it from two shares, and prints the public root only. `node off-chain/scripts/firewall-cli.mjs pkcs11` refuses to sign unless `KEEL_PKCS11_MODULE` loads. `node off-chain/scripts/signer-daemon.mjs selftest` serves that public view on `127.0.0.1` and refuses a counter rollback. It is not a hardware module and not a certification.
+
+`node off-chain/scripts/watchtower.mjs once off-chain/scripts/vaults.example.json` classifies the public preprod deadline. It does not submit. A webhook is used only when `KEEL_WATCHTOWER_WEBHOOK` is set. The continuity value is a hash of the report, not an auditor signature.
 
 The 25 tADA vault is still script `76937032…`. That script decides "alive" from the lower bound, stores the deadline in the datum, and has four leaves. Current source refuses a hot-path transaction unless its upper bound is finite and expires by the revealed deadline, binds chain id 0, stores `blake2b(deadline || salt)`, and uses 16 leaves. That source hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201` and is not deployed.
 

@@ -58,4 +58,5 @@ if (cmd === "ceremony") {
   }
 } else {
   console.log("firewall-cli ceremony | report <state.json> | pkcs11");
+  console.log("daemon: node scripts/signer-daemon.mjs selftest");
 }

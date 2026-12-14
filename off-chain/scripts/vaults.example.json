@@ -1,0 +1,13 @@
+{
+  "note": "Public deadlines only. The live preprod script stores silent_after in the datum. This file is not a key.",
+  "vaults": [
+    {
+      "id": "preprod-firewall",
+      "chain": 0,
+      "address": "addr_test1wpmfxupj02pkjekspyu5xuwnfxtgk5waf80e8nvcdrntfaq9lmttp",
+      "script": "769370327a836966d009394371d349968b51dd49df93cd9868e6b4f4",
+      "silentAt": 1798406594000,
+      "source": "heartbeat 7a0a1ac5, silence 2026-12-27 21:23 UTC"
+    }
+  ]
+}
