@@ -12,6 +12,31 @@
   },
   "validators": [
     {
+      "title": "continuity.continuity.spend",
+      "datum": {
+        "title": "datum",
+        "schema": {
+          "$ref": "#/definitions/continuity~1Continuity"
+        }
+      },
+      "redeemer": {
+        "title": "redeemer",
+        "schema": {
+          "$ref": "#/definitions/continuity~1Reveal"
+        }
+      },
+      "compiledCode": "5901b001010029800aba2aba1aab9faab9eaab9dab9a48888896600264646644b30013370e900118031baa00189919912cc004cdc3a400060126ea8016264646644b300130110038acc004cdc3a4000601a6ea8016330013010300e375400b300e37540132301130123012001918089809000a4444b3001980099b8f488100375c602860246ea8012942945010456600266e252002375a600260246ea80122b30013370e901c1b8d375c600460246ea8012264b300133001375c602a602c602c602c60266ea8014dd7180a8024566002660026eb8c054c058c058c058c058c04cdd50029bae30153016004899198008009bac301630143754602c02244b30010018a508acc004c96600266e1d20023015375400313371e6eb8c060c058dd50009bae30063016375401114a080a0c05cc054dd5180b980a9baa300430153754602e00314a31330020023018001404c80b2294101145282022223371e6e5000400a2941010452820208a5040408b20188b201e375c601c0026eb8c038008c038004c028dd5002c5900818050009805180580098039baa0018b200a30070013007300800130070013003375400f149a26cac80081",
+      "hash": "cb1fa709c6fb614fa93b243ac770a2c35acdd71061198db2c5cbee12"
+    },
+    {
+      "title": "continuity.continuity.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "compiledCode": "5901b001010029800aba2aba1aab9faab9eaab9dab9a48888896600264646644b30013370e900118031baa00189919912cc004cdc3a400060126ea8016264646644b300130110038acc004cdc3a4000601a6ea8016330013010300e375400b300e37540132301130123012001918089809000a4444b3001980099b8f488100375c602860246ea8012942945010456600266e252002375a600260246ea80122b30013370e901c1b8d375c600460246ea8012264b300133001375c602a602c602c602c60266ea8014dd7180a8024566002660026eb8c054c058c058c058c058c04cdd50029bae30153016004899198008009bac301630143754602c02244b30010018a508acc004c96600266e1d20023015375400313371e6eb8c060c058dd50009bae30063016375401114a080a0c05cc054dd5180b980a9baa300430153754602e00314a31330020023018001404c80b2294101145282022223371e6e5000400a2941010452820208a5040408b20188b201e375c601c0026eb8c038008c038004c028dd5002c5900818050009805180580098039baa0018b200a30070013007300800130070013003375400f149a26cac80081",
+      "hash": "cb1fa709c6fb614fa93b243ac770a2c35acdd71061198db2c5cbee12"
+    },
+    {
       "title": "firewall.firewall.spend",
       "datum": {
         "title": "datum",
@@ -410,6 +435,59 @@
             {
               "title": "output_index",
               "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
+    },
+    "continuity/Continuity": {
+      "title": "Continuity",
+      "description": "Companion lock. Does not verify ML-DSA. Binds the hash of an ML-DSA-65\n public key and the hash of a Q-VITRN profile. Moves only in a transaction\n that also spends the named firewall script.",
+      "anyOf": [
+        {
+          "title": "Continuity",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "family",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "version",
+              "$ref": "#/definitions/Int"
+            },
+            {
+              "title": "firewall_hash",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "mldsa_commit",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "qvitrn_commit",
+              "$ref": "#/definitions/ByteArray"
+            }
+          ]
+        }
+      ]
+    },
+    "continuity/Reveal": {
+      "title": "Reveal",
+      "anyOf": [
+        {
+          "title": "Reveal",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "mldsa_public",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "qvitrn_profile",
+              "$ref": "#/definitions/ByteArray"
             }
           ]
         }

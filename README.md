@@ -2,7 +2,7 @@
 
 Keel is a dead-man treasury on Cardano. Primary signers can withdraw only while they keep checking in. After silence, one unused hash-based leaf recovers or re-arms the vault. That leaf signs a 32-byte digest of the beneficiary, the lovelace, and the validity start. A separate sponsor input pays the network fee, up to 2 tADA. There is no protocol fee.
 
-This is not a post-quantum product and not ML-DSA. Ed25519 is the path that works while the signers are alive. The hash path opens only after silence. Cardano still requires a verification-key collateral output. That output is dust, not the vault. The validators are open. A KMS, a hosted relayer, and an attestation service are not in this repository.
+The cold path is Winternitz, a hash-based post-quantum signature. The hot path is Ed25519 while the signers are alive. ML-DSA-65 is an off-chain custody signature on `feat/grant-readiness`. This is not an on-chain lattice verifier and not a quantum-safe ledger. Ed25519 is the path that works while the signers are alive. The hash path opens only after silence. Cardano still requires a verification-key collateral output. That output is dust, not the vault. The validators are open. A KMS, a hosted relayer, and an attestation service are not in this repository.
 
 The shield and the seal are the cardano-init envelopes: a Keccak-256 commitment, a bound payout, and ContractsLibrary `is_authorized` unmodified. The 1-byte WOTS vault is a cost probe. It cannot bind a transaction. The firewall replaces it for that job. Spec: [spec/firewall.md](spec/firewall.md).
 

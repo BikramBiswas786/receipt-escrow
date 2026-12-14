@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@meshsdk/core": "2.0.1",
+    "@noble/post-quantum": "^0.8.0",
     "dotenv": "^16.4.0"
   },
   "devDependencies": {
