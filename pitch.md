@@ -25,7 +25,7 @@ Live on Cardano preprod:
 
 A local 2-of-3 share split prints a public custody view and does not print the seed: `node off-chain/scripts/firewall-cli.mjs ceremony`.
 
-Not live: mainnet, an external audit, ML-DSA, a quantum-safe ledger, SOC2, YubiHSM, AWS KMS, a hosted relayer, an Ethereum deployment, a Midnight circuit. `evm/KeelFirewall.sol` and `midnight/keel_heartbeat.compact` are sketches. They do not verify the preprod signature. Collateral is still a verification-key UTxO.
+Not live: mainnet, an external audit, ML-DSA, a quantum-safe ledger, SOC2, YubiHSM, AWS KMS, a hosted relayer, an Ethereum deployment, a Midnight deployment. `evm/KeelFirewall.sol` verifies the preprod blake2b signature under `forge test`. It is not deployed, and it does not share the preprod leaf mask. Collateral is still a verification-key UTxO.
 
 ## What a reviewer should not be told
 

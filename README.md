@@ -26,7 +26,7 @@ Live on preprod. One unparameterized script, so the reference script on the outp
 
 The ceremony command splits a fresh seed 2-of-3, rebuilds it from two shares, and prints the public root only. It does not print a seed. It is not a hardware module.
 
-Evidence: [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md). The EVM and Midnight files are sketches and do not match this hash: [spec/cross-chain.md](spec/cross-chain.md).
+Evidence: [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md). An EVM verifier for this same blake2b signature passes `forge test` and is not deployed. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md).
 
 ## Try it
 

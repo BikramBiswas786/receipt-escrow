@@ -1,20 +1,17 @@
-// DESIGN SKETCH. Not compiled. Not a Midnight deployment.
-// Compact syntax below follows the public docs (language_version, ledger,
-// witness, circuit, disclose). It has not been run through the Compact
-// compiler, and it is not a Nightstream circuit.
-//
-// What this is for: a private heartbeat, so the silence deadline is not a
-// public timer an observer can sit on. The Cardano firewall publishes
-// silent_after in the datum. That is a real limit of the preprod vault.
-// This file does not remove it.
-
-pragma language_version 0.16;
+// Compiled with Compact toolchain 0.37.0 (language 0.29.0, commit 60d8bf030).
+// Not deployed. Not a Nightstream circuit. This ledger is not the Cardano datum.
+// Compact 0.29 has no shift operator, and `&` is not an expression operator,
+// so each leaf is its own Boolean. Those flags are not a bitmask.
+pragma language_version 0.29;
 
 import CompactStandardLibrary;
 
 export ledger vaultId: Bytes<32>;
 export ledger attestations: Counter;
-export ledger spentLeafMask: Uint<8>;
+export ledger noted0: Boolean;
+export ledger noted1: Boolean;
+export ledger noted2: Boolean;
+export ledger noted3: Boolean;
 
 witness heartbeatSeed(): Bytes<32>;
 
@@ -27,11 +24,26 @@ export circuit provePrivateHeartbeat(): [] {
   attestations.increment(1);
 }
 
-// Burn a leaf index in this contract's own state. This mask is not the
-// Cardano used_mask and not an Ethereum usedLeafMask. Nothing here syncs them.
+// Burn one leaf in this contract's own state. These flags are not the Cardano
+// used_mask and not an Ethereum usedMask. Nothing here syncs them.
 export circuit noteLeaf(leafIdx: Uint<8>): [] {
-  assert(leafIdx < 4, "leaf out of range");
-  const bit: Uint<8> = (1 as Uint<8>) << leafIdx;
-  assert((spentLeafMask & bit) == 0, "leaf already noted");
-  spentLeafMask = spentLeafMask | bit;
+  const idx = disclose(leafIdx);
+  assert(idx < 4, "leaf out of range");
+  if (idx == 0) {
+    assert(!noted0, "leaf already noted");
+    noted0 = true;
+  } else {
+    if (idx == 1) {
+      assert(!noted1, "leaf already noted");
+      noted1 = true;
+    } else {
+      if (idx == 2) {
+        assert(!noted2, "leaf already noted");
+        noted2 = true;
+      } else {
+        assert(!noted3, "leaf already noted");
+        noted3 = true;
+      }
+    }
+  }
 }

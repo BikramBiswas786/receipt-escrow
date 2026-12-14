@@ -1,5 +1,12 @@
 # Build artifacts
 /target/
+# Foundry
+out/
+cache/
+
+# Midnight prover keys are about 11 MB. The interface and verifier keys are tracked.
+midnight/compiled/keys/*.prover
+midnight/managed/
 build/
 dist/
 # Generated code (e.g. blueprint bundled into the off-chain library)

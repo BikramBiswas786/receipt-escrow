@@ -1,37 +1,36 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity ^0.8.24;
 
+import "./Blake2b256.sol";
+
 /**
  * @title KeelFirewall
- * @notice EVM sketch of the Cardano treasury firewall. Not deployed. Not audited.
+ * @notice EVM verifier for the Cardano firewall's blake2b-256 Winternitz leaf.
  *
- * This is not the preprod vault, and it does not verify a Cardano signature.
+ * Not deployed. Not audited. Not an EIP-8141 frame. Not a bridge.
  *
- * The live Cardano script (`on-chain/lib/wots256.ak`) hashes with blake2b-256.
- * Keccak did not fit the Plutus memory cap, so the two verifiers are not
- * interchangeable. The Cardano digest is also different: tag, credential
- * bytes, lovelace, validity start, and leaf index. This contract uses
- * keccak256 because that is the hash the EVM has, and a shorter binding.
+ * What matches the preprod script (`wots256.ak`, `fewtime.ak`, `firewall.ak`):
+ * - BLAKE2b-256, not keccak
+ * - recover digest: 0x00 || 0x01 || script hash || u64be lovelace || u64be start || index
+ * - w = 16, 64 message nibbles, 3 checksum nibbles, 67 chains
+ * - a chain is hashed (15 - digit) more times to reach the pubkey element
+ * - key id is blake2b of the 67 pubkey elements
+ * - height-2 proof [sibling, uncle], same bit path as `root_of`
+ * - four leaves, bits 0..3
  *
- * A Solidity contract is not an EIP-8141 frame transaction. Frames are a
- * protocol feature. This file is a policy sketch a reviewer can read.
- *
- * What it does copy from the Cardano policy:
- * - a hot path that closes after silence
- * - a cold path that burns a 4-leaf index
- * - anyone may submit the cold path (the Cardano sponsor idea)
- *
- * What it does not copy:
- * - blake2b-256
- * - the 67-chain Winternitz check (too heavy, and the hash would still differ)
- * - the height-2 [sibling, uncle] proof in `fewtime.ak`
- * - a real script-credential check (`code.length` is not that)
+ * What it does not do:
+ * - spend the preprod vault, or share that vault's used mask
+ * - treat `start` as an Ethereum timestamp (`start` is Cardano POSIX milliseconds)
+ * - treat the signed u64 as lovelace when it pays wei
+ * - expand the tree to 16 domain-separated leaves (that would be a different signature)
  */
 contract KeelFirewall {
     bytes32 public immutable recoveryRoot;
-    address public primarySigner;
+    bytes28 public immutable beneficiary;
+    address payable public immutable payee;
+    address public primary;
     uint256 public silenceDeadline;
-    uint8 public usedLeafMask;
+    uint8 public usedMask;
 
     uint256 public constant MAX_HEARTBEAT_EXTENSION = 90 days;
 
@@ -40,60 +39,146 @@ contract KeelFirewall {
     error LeafAlreadyUsed();
     error BadProof();
     error NotPrimary();
-    error NotAContract();
+    error BadSignature();
 
-    constructor(bytes32 root, address signer, uint256 initialSilence) {
+    constructor(
+        bytes32 root,
+        bytes28 cred,
+        address payable _payee,
+        address signer,
+        uint256 initialSilence
+    ) {
         recoveryRoot = root;
-        primarySigner = signer;
+        beneficiary = cred;
+        payee = _payee;
+        primary = signer;
         silenceDeadline = block.timestamp + initialSilence;
     }
 
     receive() external payable {}
 
-    function withdrawHot(address payable to, uint256 amount) external {
-        if (msg.sender != primarySigner) revert NotPrimary();
+    function withdrawHot(uint256 amount) external {
+        if (msg.sender != primary) revert NotPrimary();
         if (block.timestamp >= silenceDeadline) revert AfterSilence();
-        (bool ok, ) = to.call{value: amount}("");
+        (bool ok, ) = payee.call{value: amount}("");
         require(ok, "transfer failed");
     }
 
     function heartbeat(uint256 extension) external {
-        if (msg.sender != primarySigner) revert NotPrimary();
+        if (msg.sender != primary) revert NotPrimary();
         if (block.timestamp >= silenceDeadline) revert AfterSilence();
         require(extension > 0 && extension <= MAX_HEARTBEAT_EXTENSION, "window");
         silenceDeadline = block.timestamp + extension;
     }
 
-    /**
-     * @dev Cold path. `leafId` is a keccak id the caller claims is in the tree.
-     *      The proof is a standard 2-level bit path, not the Cardano proof.
-     *      Paying a contract is a hint, not Cardano's Script credential.
-     */
-    function recoverAfterSilence(
-        uint8 leafIndex,
-        bytes32 leafId,
-        bytes32[2] calldata branch,
-        address payable beneficiary,
-        uint256 amount
+    /// @dev The 47-byte Cardano recover preimage, hashed with blake2b-256.
+    function boundDigest(uint64 amount, uint64 start, uint8 index) public view returns (bytes32) {
+        return Blake2b256.digest(abi.encodePacked(hex"0001", beneficiary, amount, start, index));
+    }
+
+    function verifyRecover(
+        uint64 amount,
+        uint64 start,
+        uint8 index,
+        bytes calldata signature,
+        bytes32 sibling,
+        bytes32 uncle
+    ) external view returns (bool) {
+        if (index > 3 || signature.length != 2144) return false;
+        bytes32 leaf = keyIdFor(boundDigest(amount, start, index), signature);
+        return _root(leaf, index, sibling, uncle) == recoveryRoot;
+    }
+
+    /// @dev Walk a 67-chain signature. Exposed so the Aiken demo vector can be checked on its own.
+    function keyIdFor(bytes32 message, bytes calldata signature) public view returns (bytes32) {
+        if (signature.length != 2144) revert BadSignature();
+        bytes memory tails = new bytes(2144);
+        uint256 sum;
+        for (uint256 i = 0; i < 64; i++) {
+            uint256 steps = 15 - _nibble(message, i);
+            sum += steps;
+            _write(tails, i, _step(_word(signature, i), steps));
+        }
+        _write(tails, 64, _step(_word(signature, 64), 15 - (sum / 256)));
+        _write(tails, 65, _step(_word(signature, 65), 15 - ((sum / 16) % 16)));
+        _write(tails, 66, _step(_word(signature, 66), 15 - (sum % 16)));
+        return Blake2b256.digest(tails);
+    }
+
+    function recover(
+        uint64 amount,
+        uint64 start,
+        uint8 index,
+        bytes calldata signature,
+        bytes32 sibling,
+        bytes32 uncle
     ) external {
         if (block.timestamp < silenceDeadline) revert StillSilent();
-        if (leafIndex > 3 || (usedLeafMask & uint8(1 << leafIndex)) != 0) revert LeafAlreadyUsed();
-        if (beneficiary.code.length == 0) revert NotAContract();
-        if (_root(leafId, leafIndex, branch) != recoveryRoot) revert BadProof();
-
-        usedLeafMask |= uint8(1 << leafIndex);
-        (bool ok, ) = beneficiary.call{value: amount}("");
+        if (index > 3 || (usedMask & uint8(1 << index)) != 0) revert LeafAlreadyUsed();
+        if (!this.verifyRecover(amount, start, index, signature, sibling, uncle)) revert BadProof();
+        usedMask |= uint8(1 << index);
+        (bool ok, ) = payee.call{value: amount}("");
         require(ok, "sweep failed");
     }
 
-    function _root(bytes32 leaf, uint8 index, bytes32[2] calldata branch) internal pure returns (bytes32 node) {
-        node = leaf;
-        for (uint256 depth = 0; depth < 2; depth++) {
-            if ((index >> depth) & 1 == 0) {
-                node = keccak256(abi.encodePacked(node, branch[depth]));
-            } else {
-                node = keccak256(abi.encodePacked(branch[depth], node));
-            }
+    function _nibble(bytes32 message, uint256 index) private pure returns (uint256) {
+        uint8 b = uint8(message[index / 2]);
+        return index % 2 == 0 ? b >> 4 : b & 0x0f;
+    }
+
+    function _step(bytes32 cur, uint256 n) private view returns (bytes32) {
+        for (uint256 k = 0; k < n; k++) {
+            cur = _hash32(cur);
+        }
+        return cur;
+    }
+
+    function _hash32(bytes32 value) private view returns (bytes32 out) {
+        uint256 checkpoint;
+        assembly {
+            checkpoint := mload(0x40)
+        }
+        bytes memory buf = new bytes(32);
+        assembly {
+            mstore(add(buf, 32), value)
+        }
+        out = Blake2b256.digest(buf);
+        assembly {
+            mstore(0x40, checkpoint)
+        }
+    }
+
+    function _hashPair(bytes32 left, bytes32 right) private view returns (bytes32 out) {
+        uint256 checkpoint;
+        assembly {
+            checkpoint := mload(0x40)
+        }
+        bytes memory buf = new bytes(64);
+        assembly {
+            mstore(add(buf, 32), left)
+            mstore(add(buf, 64), right)
+        }
+        out = Blake2b256.digest(buf);
+        assembly {
+            mstore(0x40, checkpoint)
+        }
+    }
+
+    function _root(bytes32 leaf, uint8 index, bytes32 sibling, bytes32 uncle) private view returns (bytes32) {
+        bytes32 first = index % 2 == 0 ? _hashPair(leaf, sibling) : _hashPair(sibling, leaf);
+        if (index / 2 == 0) return _hashPair(first, uncle);
+        return _hashPair(uncle, first);
+    }
+
+    function _write(bytes memory tails, uint256 index, bytes32 word) private pure {
+        assembly {
+            mstore(add(add(tails, 32), mul(index, 32)), word)
+        }
+    }
+
+    function _word(bytes calldata buf, uint256 index) private pure returns (bytes32 w) {
+        assembly {
+            w := calldataload(add(buf.offset, mul(index, 32)))
         }
     }
 }
