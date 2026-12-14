@@ -66,7 +66,15 @@ validator firewall {
     expect IntervalBound { bound_type: Finite(start), .. } = validity_range.lower_bound
     expect Some(own) = find_input(tx.inputs, own_ref)
     expect Script(own_hash) = own.output.address.payment_credential
-    let alive = start < lock.silent_after
+    // "Before the deadline" can only be proved by the UPPER bound. The lower
+    // bound is chosen by the spender and may be backdated, so it proves
+    // nothing about the real time. A transaction with no finite upper bound is
+    // valid forever, including after the deadline, so it is never "alive".
+    let alive =
+      when validity_range.upper_bound.bound_type is {
+        Finite(end) -> end <= lock.silent_after
+        _ -> False
+      }
     let quiet = start >= lock.silent_after
     let profile = lock.family != #"" && lock.version >= 1
     let clean = is_zero(mint)
@@ -319,6 +327,16 @@ fn input_of(n: Int) -> Input {
 }
 
 fn at(start: Int, signers: List<ByteArray>, outputs: List<Output>, n: Int) -> Transaction {
+  Transaction {
+    ..at_open(start, signers, outputs, n),
+    validity_range: Interval {
+      lower_bound: IntervalBound { bound_type: Finite(start), is_inclusive: True },
+      upper_bound: IntervalBound { bound_type: Finite(start + 1), is_inclusive: False },
+    },
+  }
+}
+
+fn at_open(start: Int, signers: List<ByteArray>, outputs: List<Output>, n: Int) -> Transaction {
   Transaction {
     ..placeholder,
     inputs: [input_of(n)],
@@ -676,5 +694,35 @@ test firewall_reset_rearms_and_burns_the_leaf() {
       heartbeats: 4,
     },
     at(9_000, [], [pay_script(own_script, 5_000_000, next)], 5_000_000),
+  )
+}
+
+// A Withdraw with a backdated lower bound and no upper bound is valid forever,
+// so it would work after the silence deadline. It must be refused.
+test firewall_refuses_a_backdated_withdraw() fail {
+  run(
+    sample(),
+    Withdraw,
+    at_open(4_999, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
+  )
+}
+
+test firewall_refuses_a_heartbeat_that_stays_valid_forever() fail {
+  let lock = sample()
+  let next =
+    Firewall { ..lock, heartbeat_tip: "alive", heartbeats_left: 1, silent_after: 9_000 }
+  run(
+    lock,
+    Heartbeat { reveal: "alive", next_deadline: 9_000 },
+    at_open(1_000, [], [pay_script(own_script, 5_000_000, next)], 5_000_000),
+  )
+}
+
+// A Withdraw that expires by the deadline is the only kind accepted.
+test firewall_accepts_a_withdraw_that_expires_before_the_deadline() {
+  run(
+    sample(),
+    Withdraw,
+    at(4_000, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
   )
 }

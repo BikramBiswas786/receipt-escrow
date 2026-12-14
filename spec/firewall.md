@@ -31,9 +31,9 @@ Family must be non-empty and version at least 1. With `require_script`, the bene
 
 ## Actions
 
-Heartbeat, while `start < silent_after`. The reveal hashes to the current tip. The new deadline is after the current one, after `start`, and at most 90 days ahead. The same lovelace and tokens come back to this script with the tip, the countdown, and the deadline updated.
+Heartbeat, while the transaction's upper bound is finite and at or before `silent_after`. The lower bound is chosen by the spender and can be backdated, so it does not prove the hot path is still open. A transaction with no finite upper bound is valid forever and is refused. The reveal hashes to the current tip. The new deadline is after the current one, after `start`, and at most 90 days ahead. The same lovelace and tokens come back to this script with the tip, the countdown, and the deadline updated.
 
-Withdraw, while the signers are still inside the window. `is_authorized` from ContractsLibrary runs unmodified. The input value is paid exactly to the beneficiary.
+Withdraw, under the same upper-bound rule. A backdated lower bound with no upper bound is refused. `is_authorized` from ContractsLibrary runs unmodified. The input value is paid exactly to the beneficiary.
 
 Recover, only once `start >= silent_after`. The leaf index must be clear in the used-mask, the public key must sit in the 4-leaf Merkle tree, and the signature must match the recovery digest. Exact payment, including tokens.
 
@@ -53,7 +53,7 @@ No HSM adapter is included. Do not describe this as SOC2, YubiHSM, or a hosted K
 
 ## Preprod
 
-Deployed 2026-12-13. The reference script on the firewall output hashes to the payment credential.
+Deployed 2026-12-13. The reference script on the firewall output hashes to the payment credential. This deployed script still uses the lower bound for the hot path. The source fix is not on that UTxO. A rebuild hashes to `0c9a055ee33c92a728d8c63d0ee0b1cb45abf96247597951dadf62e8`.
 
 | | |
 | --- | --- |

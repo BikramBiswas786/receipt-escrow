@@ -21,7 +21,7 @@ Live on Cardano preprod:
 - Seal, 20 tADA, same payout rule, until 2026-12-27 19:28 UTC.
 - A 1-byte WOTS probe, 20 tADA. It is not the firewall. It does not bind a recipient.
 
-`just test-on-chain` is 68 checks, 0 failures.
+`just test-on-chain` is 71 checks, 0 failures.
 
 A local 2-of-3 share split prints a public custody view and does not print the seed: `node off-chain/scripts/firewall-cli.mjs ceremony`.
 

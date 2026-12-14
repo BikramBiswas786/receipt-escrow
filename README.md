@@ -26,6 +26,8 @@ Live on preprod. One unparameterized script, so the reference script on the outp
 
 The ceremony command splits a fresh seed 2-of-3, rebuilds it from two shares, and prints the public root only. It does not print a seed. It is not a hardware module.
 
+The live script still decides "alive" from the lower bound. The source now refuses a hot-path transaction unless its upper bound is finite and expires by the deadline. That source hashes to `0c9a055ee33c92a728d8c63d0ee0b1cb45abf96247597951dadf62e8` and is not deployed. The 25 tADA vault is still `76937032…`.
+
 Evidence: [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md). An EVM verifier for this same blake2b signature passes `forge test` and is not deployed. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md).
 
 ## Try it
@@ -83,7 +85,7 @@ Funding: [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421ce
 
 ## Rules, and the check that covers each one
 
-`just test-on-chain` runs 68 checks, 0 failures. The firewall, the 32-byte signature, the four-leaf mask, and the fee sponsor are in that run. Twenty are the shield. Ten are the seal. Eight are the 1-byte WOTS probe. Seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/firewall.md](spec/firewall.md), [spec/seal.md](spec/seal.md), [spec/shield.md](spec/shield.md), [spec/wots.md](spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
+`just test-on-chain` runs 71 checks, 0 failures. The firewall, the 32-byte signature, the four-leaf mask, and the fee sponsor are in that run. Twenty are the shield. Ten are the seal. Eight are the 1-byte WOTS probe. Seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/firewall.md](spec/firewall.md), [spec/seal.md](spec/seal.md), [spec/shield.md](spec/shield.md), [spec/wots.md](spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
 
 | Rule | What it says | Check |
 | --- | --- | --- |
