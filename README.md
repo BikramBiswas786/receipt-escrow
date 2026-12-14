@@ -1,16 +1,33 @@
 # Keel
 
-Keel is a dead-man treasury on Cardano. Primary signers can withdraw only while they keep checking in. After silence, one unused hash-based leaf recovers or re-arms the vault. That leaf signs a 32-byte digest of the beneficiary, the lovelace, and the validity start. A separate sponsor input pays the network fee, up to 2 tADA. There is no protocol fee.
+Keel is a dead-man treasury on Cardano with a hash-based post-quantum recovery path. Primary signers can withdraw only while they keep checking in (Ed25519 hot path). After silence, one unused Winternitz leaf recovers or re-arms the vault. That leaf is a hash-based signature (NIST SP 800-208 family) over a 32-byte digest of the beneficiary, the lovelace, and the validity start. A separate sponsor input pays the network fee, up to 2 tADA. There is no protocol fee.
 
-The cold path is Winternitz, a hash-based post-quantum signature. The hot path is Ed25519 while the signers are alive. ML-DSA-65 is an off-chain custody signature on `feat/grant-readiness`. This is not an on-chain lattice verifier and not a quantum-safe ledger. Ed25519 is the path that works while the signers are alive. The hash path opens only after silence. Cardano still requires a verification-key collateral output. That output is dust, not the vault. The validators are open. A KMS, a hosted relayer, and an attestation service are not in this repository.
+On `feat/grant-readiness` the cold path is the post-quantum recovery. ML-DSA-65 is the off-chain custody signature (`off-chain/scripts/pq.mjs`). A companion continuity lock binds the blake2b of that ML-DSA public key and of a Q-VITRN Midnight Preview contract. This is not an on-chain lattice verifier and not a claim that the whole ledger is quantum-safe. Ed25519 is the path that works while the signers are alive. The hash path opens only after silence. Cardano still requires a verification-key collateral output. That output is dust, not the vault. The validators are open. A KMS, a hosted relayer, and an attestation service are not in this repository.
 
-The shield and the seal are the cardano-init envelopes: a Keccak-256 commitment, a bound payout, and ContractsLibrary `is_authorized` unmodified. The 1-byte WOTS vault is a cost probe. It cannot bind a transaction. The firewall replaces it for that job. Spec: [spec/firewall.md](spec/firewall.md).
+The shield and the seal are the cardano-init envelopes: a Keccak-256 commitment, a bound payout, and ContractsLibrary `is_authorized` unmodified. The 1-byte WOTS vault is a cost probe. It cannot bind a transaction. The firewall replaces it for that job. Spec: [spec/firewall.md](spec/firewall.md). Post-quantum boundary: [spec/pq.md](spec/pq.md).
 
 The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0`.
 
 **Team:** Bikram Biswas, solo (`BikramBiswas786`)
 
-## Firewall, the treasury
+## Firewall v2 (grant-readiness)
+
+Live on preprod. Script hash `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201`. Hashed deadline, chain id, 16 leaves. Continuity lock binds ML-DSA-65 public key commit and Q-VITRN hybrid-6 profile. The original 25 tADA vault (`76937032…`) is untouched.
+
+| | |
+| --- | --- |
+| Firewall | `addr_test1wp4f2t45tgwza58ue2a00zcum8am7alkcp7re5ssr6e7yqg9y6x24` |
+| Script hash | `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201` |
+| Continuity | `addr_test1wr93lfcfcmakznaf8vjr43ms5tp44nwhzps3nrdjch97uysfwuul6` (`cb1fa709…`) |
+| Probe deploy | [`720a9138…`](https://preprod.cardanoscan.io/transaction/720a913885dffc033a22a7294695aa5505647e4dbea3a975538b9f90ed8504ea) |
+| Probe recover | [`ec8ad524…`](https://preprod.cardanoscan.io/transaction/ec8ad5246c2f8ab9c602daeb9fef4688cf7c18eb6c8886fac1fda47569ff8c2f) |
+| Hold + bind | [`99e339e1…`](https://preprod.cardanoscan.io/transaction/99e339e1ef05d661b86d0ca02209d55592b9ff94268cf7d6efda61d0bf82cdc5) |
+| ML-DSA commit | `8cead8ae…` (off-chain, `@noble/post-quantum`) |
+| Q-VITRN bind | `qvitrn-hybrid-6:58cd0ce8…` (Midnight Preview) |
+
+Evidence: [evidence/firewall-v2-preprod.json](evidence/firewall-v2-preprod.json). The original vault remains at [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md), [spec/pq.md](spec/pq.md). An EVM verifier for the chain-1 digest passes `forge test` (15 tests) and is not deployed. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md). Grant drafts: [grants/](grants/).
+
+## Original firewall (master baseline)
 
 Live on preprod. One unparameterized script, so the reference script on the output is the payment credential. 25 tADA was heartbeated and stayed 25 tADA. 12 tADA was recovered, after silence, onto the sponsor script. Leaf 0 of that vault is spent. The sponsor, not the vault, funded the fee.
 
@@ -27,10 +44,6 @@ Live on preprod. One unparameterized script, so the reference script on the outp
 The ceremony command is a software signer. It splits a fresh seed 2-of-3 in this process, rebuilds it from two shares, and prints the public root only. `node off-chain/scripts/firewall-cli.mjs pkcs11` refuses to sign unless `KEEL_PKCS11_MODULE` loads. `node off-chain/scripts/signer-daemon.mjs selftest` serves that public view on `127.0.0.1` and refuses a counter rollback. It is not a hardware module and not a certification.
 
 `node off-chain/scripts/watchtower.mjs once off-chain/scripts/vaults.example.json` classifies the public preprod deadline. It does not submit. A webhook is used only when `KEEL_WATCHTOWER_WEBHOOK` is set. The continuity value is a hash of the report, not an auditor signature.
-
-The 25 tADA vault is still script `76937032…`. That script decides "alive" from the lower bound, stores the deadline in the datum, and has four leaves. Current source refuses a hot-path transaction unless its upper bound is finite and expires by the revealed deadline, binds chain id 0, stores `blake2b(deadline || salt)`, and uses 16 leaves. That source hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201` and is not deployed.
-
-Evidence: [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md). An EVM verifier for the chain-1 digest passes `forge test` (15 tests, one `recover` at 3,931,982 gas) and is not deployed. A chain-0 signature does not verify there. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md). Grant note, not an application: [spec/grant.md](spec/grant.md).
 
 ## Try it
 
@@ -128,7 +141,7 @@ None. The script does not charge a fee. The 0.5% figure that was in an earlier d
 
 ## What this is not
 
-Not a lattice signature check. Not a claim that Cardano is post-quantum. Not ML-DSA. The withdraw path, while the heartbeat is current, is Ed25519. The 1-byte WOTS vault does not bind a payout. Collateral is still a verification key. Not mainnet. Not an external audit. Not a protocol fee. Not a KMS.
+Not an on-chain lattice signature check. Not a claim that the Cardano ledger is post-quantum. The hot path while the heartbeat is current is Ed25519. The silent recovery path is Winternitz (hash-based, post-quantum construction). ML-DSA-65 is off-chain custody only. The 1-byte WOTS vault does not bind a payout. Collateral is still a verification key. Not mainnet. Not an external audit. Not a protocol fee. Not a KMS or FIPS module. Q-VITRN is not ported here; the continuity lock only binds a commitment.
 
 ## Commands
 
@@ -152,13 +165,13 @@ Unapplied blueprint hashes, from `blueprint/plutus.json`:
 
 ```
 receipt-escrow/
-├── on-chain/validators/seal.ak    # Keel
-├── on-chain/validators/receipt.ak # scaffold deadline lock
-├── on-chain/validators/giftcard.ak
-├── off-chain/                     # MeshJS
-├── spec/seal.md                   # the rules
-├── spec/review.md                 # self-review
-├── evidence/preprod-keel.json
-├── docs/                          # the preprod page, `just frontend`
+├── on-chain/validators/firewall.ak   # dead-man treasury (Winternitz cold path)
+├── on-chain/validators/continuity.ak # ML-DSA + Q-VITRN bind
+├── off-chain/scripts/pq.mjs          # ML-DSA-65 custody
+├── off-chain/scripts/pkcs11-adapter.mjs
+├── spec/pq.md                        # post-quantum boundary
+├── docs/q-vitrn-keel-connection.md    # cross-project analysis
+├── grants/                           # Catalyst and Midnight drafts
+├── evidence/                         # preprod tx hashes
 └── pitch.md
 ```
