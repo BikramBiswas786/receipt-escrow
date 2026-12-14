@@ -9,22 +9,27 @@ use cardano/transaction.{
   placeholder,
 }
 use contracts_library/authorization.{is_authorized}
-use fewtime.{bit_on, key_id, member, set_bit}
-use wots256.{demo_pubkey, verify}
+use cold.{accepts}
+use fewtime.{bit_on, key_id, member, root_of, set_bit, zero_siblings}
+use wots256.{demo_pubkey}
 
 /// A treasury firewall. Primary signers can withdraw only while they are
 /// still checking in. Each check-in reveals the next hash in a chain and
 /// pushes the silence deadline forward, at most 90 days at a time. After
-/// silence, a one-time key from a four-leaf set can drain the vault or re-arm
-/// it. That key signs a 32-byte digest of the action, not a free byte.
+/// silence, one unused leaf from a sixteen-leaf set can drain the vault or
+/// re-arm it. That key signs a 32-byte digest bound to chain 0. The datum
+/// stores a commitment to the deadline, not the deadline.
 /// Ninety days, in POSIX milliseconds.
 pub const window_ms: Int = 7_776_000_000
+
+/// Cardano is chain 0. Chain 1 is the EVM verifier. The bytes are not interchangeable.
+pub const chain_cardano: Int = 0
 
 pub type Firewall {
   family: ByteArray,
   version: Int,
   authorizer: Credential,
-  silent_after: Int,
+  silent_commit: ByteArray,
   heartbeat_tip: ByteArray,
   heartbeats_left: Int,
   recovery_root: ByteArray,
@@ -34,21 +39,32 @@ pub type Firewall {
 }
 
 pub type Action {
-  Heartbeat { reveal: ByteArray, next_deadline: Int }
-  Withdraw
+  Heartbeat {
+    reveal: ByteArray,
+    deadline: Int,
+    salt: ByteArray,
+    next_deadline: Int,
+    next_salt: ByteArray,
+  }
+  Withdraw { deadline: Int, salt: ByteArray }
   Recover {
     index: Int,
     pubkey: List<ByteArray>,
     signature: List<ByteArray>,
     proof: List<ByteArray>,
+    deadline: Int,
+    salt: ByteArray,
   }
   Reset {
     index: Int,
     pubkey: List<ByteArray>,
     signature: List<ByteArray>,
     proof: List<ByteArray>,
+    deadline: Int,
+    salt: ByteArray,
     next_tip: ByteArray,
     next_deadline: Int,
+    next_salt: ByteArray,
     heartbeats: Int,
   }
 }
@@ -66,29 +82,21 @@ validator firewall {
     expect IntervalBound { bound_type: Finite(start), .. } = validity_range.lower_bound
     expect Some(own) = find_input(tx.inputs, own_ref)
     expect Script(own_hash) = own.output.address.payment_credential
-    // "Before the deadline" can only be proved by the UPPER bound. The lower
-    // bound is chosen by the spender and may be backdated, so it proves
-    // nothing about the real time. A transaction with no finite upper bound is
-    // valid forever, including after the deadline, so it is never "alive".
-    let alive =
-      when validity_range.upper_bound.bound_type is {
-        Finite(end) -> end <= lock.silent_after
-        _ -> False
-      }
-    let quiet = start >= lock.silent_after
     let profile = lock.family != #"" && lock.version >= 1
     let clean = is_zero(mint)
     when redeemer is {
-      Heartbeat { reveal, next_deadline } ->
+      Heartbeat { reveal, deadline, salt, next_deadline, next_salt } ->
         and {
           profile,
           clean,
-          alive,
+          before_deadline(validity_range, deadline),
+          opens(lock.silent_commit, deadline, salt),
           lock.heartbeats_left > 0,
           blake2b_256(reveal) == lock.heartbeat_tip,
           next_deadline > start,
-          next_deadline > lock.silent_after,
+          next_deadline > deadline,
           next_deadline <= start + window_ms,
+          bytearray.length(next_salt) == 32,
           continued(
             tx,
             Script(own_hash),
@@ -97,27 +105,29 @@ validator firewall {
               ..lock,
               heartbeat_tip: reveal,
               heartbeats_left: lock.heartbeats_left - 1,
-              silent_after: next_deadline,
+              silent_commit: seal_deadline(next_deadline, next_salt),
             },
           ),
         }
-      Withdraw ->
+      Withdraw { deadline, salt } ->
         and {
           profile,
           clean,
-          alive,
+          before_deadline(validity_range, deadline),
+          opens(lock.silent_commit, deadline, salt),
           destination_ok(lock),
           is_authorized(lock.authorizer, extra_signatories, withdrawals),
           paid_exact(tx, lock.beneficiary, own.output.value),
         }
-      Recover { index, pubkey, signature, proof } ->
+      Recover { index, pubkey, signature, proof, deadline, salt } ->
         and {
           profile,
           clean,
-          quiet,
+          after_deadline(start, deadline),
+          opens(lock.silent_commit, deadline, salt),
           destination_ok(lock),
           leaf_ok(lock, index, pubkey, proof),
-          verify(
+          accepts(
             pubkey,
             signature,
             recover_digest(lock.beneficiary, lovelace_of(own.output.value), start, index),
@@ -129,21 +139,26 @@ validator firewall {
         pubkey,
         signature,
         proof,
+        deadline,
+        salt,
         next_tip,
         next_deadline,
+        next_salt,
         heartbeats,
       } ->
         and {
           profile,
           clean,
-          quiet,
+          after_deadline(start, deadline),
+          opens(lock.silent_commit, deadline, salt),
           leaf_ok(lock, index, pubkey, proof),
           heartbeats >= 1,
           heartbeats <= 64,
           bytearray.length(next_tip) == 32,
+          bytearray.length(next_salt) == 32,
           next_deadline > start,
           next_deadline <= start + window_ms,
-          verify(
+          accepts(
             pubkey,
             signature,
             reset_digest(
@@ -162,7 +177,7 @@ validator firewall {
             own.output.value,
             Firewall {
               ..lock,
-              silent_after: next_deadline,
+              silent_commit: seal_deadline(next_deadline, next_salt),
               heartbeat_tip: next_tip,
               heartbeats_left: heartbeats,
               used_mask: set_bit(lock.used_mask, index),
@@ -175,6 +190,29 @@ validator firewall {
   else(_) {
     fail
   }
+}
+
+fn seal_deadline(deadline: Int, salt: ByteArray) -> ByteArray {
+  blake2b_256(bytearray.concat(bytearray.from_int_big_endian(deadline, 8), salt))
+}
+
+fn opens(commit: ByteArray, deadline: Int, salt: ByteArray) -> Bool {
+  and {
+    bytearray.length(salt) == 32,
+    seal_deadline(deadline, salt) == commit,
+  }
+}
+
+/// The upper bound is the only proof the transaction cannot land after the deadline.
+fn before_deadline(range: Interval, deadline: Int) -> Bool {
+  when range.upper_bound.bound_type is {
+    Finite(end) -> end <= deadline
+    _ -> False
+  }
+}
+
+fn after_deadline(start: Int, deadline: Int) -> Bool {
+  start >= deadline
 }
 
 fn destination_ok(lock: Firewall) -> Bool {
@@ -201,12 +239,15 @@ pub fn recover_digest(
     bytearray.concat(
       #"00",
       bytearray.concat(
-        cred_bytes(beneficiary),
+        bytearray.from_int_big_endian(chain_cardano, 1),
         bytearray.concat(
-          bytearray.from_int_big_endian(lovelace, 8),
+          cred_bytes(beneficiary),
           bytearray.concat(
-            bytearray.from_int_big_endian(start, 8),
-            bytearray.from_int_big_endian(index, 1),
+            bytearray.from_int_big_endian(lovelace, 8),
+            bytearray.concat(
+              bytearray.from_int_big_endian(start, 8),
+              bytearray.from_int_big_endian(index, 1),
+            ),
           ),
         ),
       ),
@@ -227,18 +268,21 @@ pub fn reset_digest(
     bytearray.concat(
       #"01",
       bytearray.concat(
-        cred_bytes(beneficiary),
+        bytearray.from_int_big_endian(chain_cardano, 1),
         bytearray.concat(
-          bytearray.from_int_big_endian(lovelace, 8),
+          cred_bytes(beneficiary),
           bytearray.concat(
-            bytearray.from_int_big_endian(start, 8),
+            bytearray.from_int_big_endian(lovelace, 8),
             bytearray.concat(
-              bytearray.from_int_big_endian(index, 1),
+              bytearray.from_int_big_endian(start, 8),
               bytearray.concat(
-                next_tip,
+                bytearray.from_int_big_endian(index, 1),
                 bytearray.concat(
-                  bytearray.from_int_big_endian(next_deadline, 8),
-                  bytearray.from_int_big_endian(heartbeats, 1),
+                  next_tip,
+                  bytearray.concat(
+                    bytearray.from_int_big_endian(next_deadline, 8),
+                    bytearray.from_int_big_endian(heartbeats, 1),
+                  ),
                 ),
               ),
             ),
@@ -377,12 +421,18 @@ fn pay_key(hash: ByteArray, n: Int) -> Output {
   }
 }
 
+const open_salt: ByteArray =
+  #"1111111111111111111111111111111111111111111111111111111111111111"
+
+const next_salt: ByteArray =
+  #"2222222222222222222222222222222222222222222222222222222222222222"
+
 fn sample() -> Firewall {
   Firewall {
     family: #"6b65656c",
     version: 1,
     authorizer: VerificationKey(signer),
-    silent_after: 5_000,
+    silent_commit: seal_deadline(5_000, open_salt),
     heartbeat_tip: blake2b_256("alive"),
     heartbeats_left: 2,
     recovery_root: #"00",
@@ -396,6 +446,35 @@ fn run(lock: Firewall, action: Action, tx: Transaction) {
   firewall.spend(Some(lock), action, own_ref(), tx)
 }
 
+fn beat(reveal: ByteArray, next_deadline: Int) -> Action {
+  Heartbeat {
+    reveal,
+    deadline: 5_000,
+    salt: open_salt,
+    next_deadline,
+    next_salt,
+  }
+}
+
+fn take() -> Action {
+  Withdraw { deadline: 5_000, salt: open_salt }
+}
+
+fn cold(signature: List<ByteArray>, proof: List<ByteArray>) -> Action {
+  Recover {
+    index: 0,
+    pubkey: demo_pubkey,
+    signature,
+    proof,
+    deadline: 5_000,
+    salt: open_salt,
+  }
+}
+
+fn armed(root: ByteArray) -> Firewall {
+  Firewall { ..sample(), recovery_root: root }
+}
+
 test firewall_heartbeat_extends_the_deadline() {
   let lock = sample()
   let next =
@@ -403,281 +482,247 @@ test firewall_heartbeat_extends_the_deadline() {
       ..lock,
       heartbeat_tip: "alive",
       heartbeats_left: 1,
-      silent_after: 9_000,
+      silent_commit: seal_deadline(9_000, next_salt),
     }
-  run(
-    lock,
-    Heartbeat { reveal: "alive", next_deadline: 9_000 },
-    at(1_000, [], [pay_script(own_script, 5_000_000, next)], 5_000_000),
-  )
+  run(lock, beat("alive", 9_000), at(1_000, [], [pay_script(own_script, 5_000_000, next)], 5_000_000))
 }
 
 test firewall_refuses_a_late_heartbeat() fail {
-  let lock = sample()
-  run(
-    lock,
-    Heartbeat { reveal: "alive", next_deadline: 9_000 },
-    at(5_000, [], [], 5_000_000),
-  )
+  run(sample(), beat("alive", 9_000), at(5_000, [], [], 5_000_000))
 }
 
 test firewall_refuses_a_heartbeat_past_the_window() fail {
-  let lock = sample()
-  run(
-    lock,
-    Heartbeat { reveal: "alive", next_deadline: 1_000 + window_ms + 1 },
-    at(1_000, [], [], 5_000_000),
-  )
+  run(sample(), beat("alive", 1_000 + window_ms + 1), at(1_000, [], [], 5_000_000))
 }
 
 test firewall_refuses_a_wrong_heartbeat() fail {
+  run(sample(), beat("dead", 9_000), at(1_000, [], [], 5_000_000))
+}
+
+test firewall_refuses_a_heartbeat_with_the_wrong_salt() fail {
   run(
     sample(),
-    Heartbeat { reveal: "dead", next_deadline: 9_000 },
+    Heartbeat {
+      reveal: "alive",
+      deadline: 5_000,
+      salt: next_salt,
+      next_deadline: 9_000,
+      next_salt,
+    },
     at(1_000, [], [], 5_000_000),
   )
 }
 
 test firewall_withdraws_while_the_signers_are_alive() {
-  run(
-    sample(),
-    Withdraw,
-    at(1_000, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
-  )
+  run(sample(), take(), at(1_000, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000))
 }
 
 test firewall_refuses_withdraw_after_silence() fail {
-  run(
-    sample(),
-    Withdraw,
-    at(5_000, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
-  )
+  run(sample(), take(), at(5_000, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000))
 }
 
 test firewall_refuses_withdraw_to_the_wrong_script() fail {
-  run(
-    sample(),
-    Withdraw,
-    at(1_000, [signer], [pay_script_bare(other, 5_000_000)], 5_000_000),
-  )
+  run(sample(), take(), at(1_000, [signer], [pay_script_bare(other, 5_000_000)], 5_000_000))
 }
 
 test firewall_refuses_withdraw_onto_a_classical_key() fail {
-  run(
-    sample(),
-    Withdraw,
-    at(1_000, [signer], [pay_key(signer, 5_000_000)], 5_000_000),
-  )
+  run(sample(), take(), at(1_000, [signer], [pay_key(signer, 5_000_000)], 5_000_000))
 }
 
 test firewall_refuses_an_unsigned_withdraw() fail {
-  run(
-    sample(),
-    Withdraw,
-    at(1_000, [], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
-  )
+  run(sample(), take(), at(1_000, [], [pay_script_bare(ben_script, 5_000_000)], 5_000_000))
 }
 
 pub const recover_signature: List<ByteArray> = [
-  #"0e8d70e057c0153178e00f70849be1a5f19ff59ae48de0e86b41f37706c68725",
-  #"3dbce8c4481e30f36ca3f5aea6ba75b112a8f1b986efad46febe6da16aca74e8",
-  #"a5e9f465569f7357269c6666b23983f3b6163e3243a6233ca17a97f43099ce16",
-  #"59f73bcd8ab973e37d49e57bbadf13a08fe68669e805cf4ad59fd370b2eb41ac",
-  #"dfca810ba4b69a0d55e600ba3ef882a16deb38d75d7a86e2ad84d77b6cb93b71",
-  #"d5a6d228fa4b0f926bda87990ba1fa737bc656b415179a9bfb3599ada0aa33c4",
-  #"266710620bdb890daffcfc0d7e1cf40a0db689bde3c3565fed0c4eb87b145465",
-  #"a7ef1d3196da54f5b9b93c4ac974c1e5ebd8c6cf3a885a334e983bf572e29d2c",
-  #"ee013c5056ec7e686e65e8f451986e9473a4e9ac91a7dd8577b4e7cbc023403a",
-  #"bb7556c3cf6b8b24450503418a04b93fa3ea4d1ffeded13ac040038effff985b",
-  #"f6d3738aeb8298ee2d0852f260d676256479921a72383c649c88395ccf323ecf",
-  #"b1ab41f4de75d484f8f1081abbe106ec3dc33cda22bb7bde424edc22975674bf",
-  #"af5d2f5bc27e35b0120e577c294c18aef52b03bb76330d261fd5efc9c9a0952c",
-  #"5c7f18bbb70deacc5724920e7743b4219151cefcd1929a8bf55fa0f0615829cf",
-  #"0db2700b738fb44aa6d5fe3d15497b2bd3d252f3e573df4627dd16b75275faa3",
-  #"9765ad6c65597e55dcb9399300a96d82b5e8cbaeb3025443bf306b9afbdd49af",
-  #"d0ee0b04796b7f6667d77a906635e743569ad0f9b78ae763050714aa90116f06",
-  #"aade690b798c897f162a20ea9ec843d9c9b7f2d16fe378ee97e15a5774df35f6",
-  #"c00d121688f5779a4575cb87dee4a4514e4f00b55d896173d9fb54e4e7b5f6ef",
-  #"827c436a8ba9f552bb3684c3eb714910c6a5aa952075b2c61a5e596f8cb50020",
-  #"8488af9f7e20eba30a738209a79fc3c44a42f3575203b0cc2aa7a5e91d980082",
-  #"2b83b7185698aad6c06e2b4fa3a5427db5793d6187642a2e250dfd386fea888e",
+  #"5b7ddec4e8f616f99969eb37d16b1e4b22469e7d7f9d81839af92f89145875f1",
+  #"36c3f2c42c6e364eeabfd7f212abac27e0f07f154d7c5806fd14a1edc644a99a",
+  #"71cb376bd3d7169ee6964ed36f0e7625b63fe2846836cb7ba1cb3c2662206fe8",
+  #"59f53ff57de1c9308103a39b6350b4cee52a6ca910bd4219a8302cdc6a42b204",
+  #"5eb8be9859849a4ff3fe6942f9f730327c24433046ecfa52286fa18b3d61a078",
+  #"1e512fc1c8edb8743880e24bf4756e04431a9900d425f42b39a9b2eeb48c9f83",
+  #"baa21cd3f17ccb26ec11bc4f116ab9f2b8a91b5db075fef2ee7eac07389af726",
+  #"0c67840e821676efff1844b5d602bab90c1e3b2aaaf636cb2d596531f1c74b85",
+  #"800ed1c8c382a03ebeefd82a1abb1874759822f11aed0df8ac9c0dc4abc8c873",
+  #"5de7f703c87b0bf0efb016c76f725014aed540024879c39ee1aaad346be6d1b0",
+  #"2af09cef41c59eb7bd01712661c12986e07e27c1c3e339e0d2f063e8354c5dee",
+  #"4fe7bb63acbc4099c38fb18cb67a5acd6a19b75075f74b7ac8f40c50846e5f67",
+  #"a04cabc7618d0b8fe2c7449010268e9c1cfb9a7e196730d7763961e416990566",
+  #"fa82e65279c6d95354251a5cb0d0de28485c6994ceba00d4348f16292d9d085e",
+  #"2e5bad52a0c07e206aee8129e4724336769bf23808626bfbc44c1e4370dd5019",
+  #"e22dbc7f05bde9ae72ad9df62f999ce55c7f3a862991a4c012270f4237189c16",
+  #"440e1148f0f390859ccb2d223724db57c49042ccf579965d317d4655c276823b",
+  #"4f7c220a6b066e07a473d6d8a52c7f3c234b67d90d58ce1ee90de2525bd61278",
+  #"5a3d73204f7bd0fc684b309a65070111d324444d84c2770dbde2937bee308650",
+  #"50e1345f67731759c34ad719663e3bf54fd2da0f41c446513c2a7e4681853c57",
+  #"e277eb200796a8e45f2994365f1e9c6140febf3d86945c1448f75a14fcfd052c",
+  #"cbaa9f9c2d857b47c7cc3d77b1ab4d5c12ee44d74c249ec1c67a80e961a1facb",
   #"5d2aa0a4fe450b5b810e0dabbcabfe9f9fd8d356731b7cfaaace79cd6c92e219",
-  #"8f9f0955f0aae2fb3707028eca0bab567e3086a6eae813b2e28478bf2e0d4adb",
-  #"2150fedd07d6826a498a7df72959a8b0bf31affeb5d4100d461455bd81636927",
-  #"8ba898e977af4eb5008981a4957061c933df4285ba558aca99410fff89d69fd4",
-  #"bfcd77b299bf2c5eaf687b282ab930a0977b638a3ea35f0f5db67e8fc7a60242",
-  #"d21c67525f21b0b1b5d1af2f6f3ebcc8105d40574994bf0e9bce7bbedf53461c",
-  #"88d84fab8034ec30d5aa4396b3ef6accdabb3e569093d5f655629cfea1481748",
-  #"5a17c2dd3660ba5eb7992c9cc9115123fe325cca15322ebc346d779e1a823443",
-  #"2f619988982e222c42490fb24668b72e99be452c6e2a57fa28670dda699cd4f3",
-  #"1f4db44b6707e610b19f3dc1c78800b7c4e484a95e2c9f35e9d3ad8fa697d68a",
-  #"693e49bbcc9451399713171c09c71e9f04dae0bdcb674799377699514717ff64",
-  #"de1123e5d0dc7a7b3b2a5897ea2b51e27a6eb134610bb778861813fdaf576903",
-  #"51cf16a27a448936a51fe51a8f4f9593f74fbf55828b91a015265f10a5da7814",
-  #"d87f9c3ba17007148452cadcb2b54fd8c07f9fb48405f9ed5b3e92574c669f90",
-  #"98308dff64827fc5e6c9fa055817959408c1e931927b850f1ee43fb427a7aaed",
-  #"aeb10649aa95778cb6a62e5e117b6deb5e643c018722a762507e828dc5835d90",
-  #"0fd1b20c41ee4525ef74ae895fe933cf47f7d8dc3398483d777f4f80ce297a0e",
-  #"79e5e8c3164d8061a6f58b957879682daee00f1833467876129368420aa4fe53",
-  #"033af721097c8df561ea30679978acdbb25120dc3e2752d3f26e78629c34bcd9",
+  #"35e6ae4447560e82486d9d1a93ccfde348edab23fa6340c3d45b28d6b6b93648",
+  #"beead57316c7dd0ae40f25d10425e33a41b436851d4cea5f6af1a4685f8cac14",
+  #"1c2b7ff5713adcf2b30bc6cdb8d113c6e6f8cd0ffb8d52816a7c1dc26b68b1dd",
+  #"92a28bb8ccd8264aff260473dd95ecef303645ea84ef741c9e3fd512e04afeb8",
+  #"54ba122224aceae5393e7a70978d59db07b1ecd9e1081758b5d309fe7159c88f",
+  #"8e9e96bd4d2fb31421212b2b6316b5744f5491506691eb78ba12860d6229da0d",
+  #"3e50de484e95912dfd2f9b223c3f51c6e3bd42dcf97dc62499c44619f68d102c",
+  #"3f29321c2589a97f5572b4e92cbfb886aeff58a18f93a55b79d7754623cbd73f",
+  #"a7fb43aeb5f8a8e797e019baed9a3ceefe842a14a1d14fb18f12e79583274fb3",
+  #"3ab738fd5bd8c10a9488d3c058df7a421c4459b33b38abe71f000a0bca419337",
+  #"b9c607c9eb835945135c642bbfc29ed66b31f01bfe0dca3846315a3c2455aa34",
+  #"5f04fcf3d547faf5fcc8633a69bf8b97d869bc847eda0424c3ccea50076142f1",
+  #"0b865730ccd5df050457332ef2668b1bcc22b9a34286795ef272555be07c468a",
+  #"d71c2a501bb77889c442af6874c45ef4a1f48a260fef52d5e2cd7cbf002c5dc8",
+  #"3899451706dc0abd248264495a78e475f6b28c574667428c60ee020883a2a741",
+  #"09f47d4dbe92a697b9e454a0cc34ddf556f27acb42edf2b873e08436be77435b",
+  #"736e5262c165aef580e4fe5ef208f08fbb55bf153edbe0710e38d6587f3a628d",
+  #"e6a166399e3d980a5c3df118897b606f09bb83e931db46e1b727cb5db9ab3c8a",
   #"75c13c00c883138d78775b537ea13ccb621667a74e33dab1d1b42c30b310bd02",
-  #"3a6094eb4b7a33686455b757e9452d574095ca868272d4ecd4906abfe0f18938",
-  #"6e6e0a64fdfd44ab8b2914e54f6949e9e83c8e27e0b39990423adfd7a8f98405",
-  #"d11b0c380e9e8fd18ce55b95116444caf34ac73ffc5ae5c0df93d7b4fc72497a",
-  #"fd2231a8b067a91e9ab62cee72f6b68468ddf6836ee553f407c83fe51ad100bb",
-  #"0a87b5887955ebbffb37023af4d5dcf5d2e85d34ca7303205fc46807f094277c",
-  #"2f4dbe168eaee4f597e9ca0b28967daded1ce36c6312e30b1c82bce8b1b560bd",
+  #"4d0210bfa4a622a1efce5cd74cf0be09197a244d879c539bd7979efd5273eaa0",
+  #"97dfc723e8bf23b595696be4e802870555799111fdb54329b43844a98f9e322a",
+  #"61299f34ed4a51ae93182dda2d198475314a79ab97ab8196d1240d7c99992b7e",
+  #"f50f2dd5ad3c585bda5c7501b43963705d670302d28a66dc2c723ea9679c2d3b",
+  #"7878da11f0977313c6c528ee4e61f216023d5b331d3320c3dc4eef2c5c60a96e",
+  #"d19fc7ff793f77502a1919cc74ea4f23713862a0ac173da8ab9542c5c826bb44",
   #"bb14263e498ce68169aa03d8b71965740e971a514968d26f9d4fb2f917083364",
-  #"86f656d7058d4f6f425a49edd4d95823d309d3cb4c182afb1f18bca80f1e52eb",
-  #"4f8a0a7e2421d371500aadb6b9eebcf2fa0c336fc9bb4ea21cf9b0f15d80e072",
-  #"c2ea3c44bf2ca8896186d7bb4a65b2325b5a3526ac7e1970318981712cf1f72a",
-  #"3a6f8b5945e4cf531a6aa5ad048af34c1cf455789a2a67ac1d33dd5daf0b1280",
-  #"bcb3b328937a90a0b5ba269a35a08ba75701c25ccdd700f4b3970f9d99f8538c",
-  #"983c215ecc1e75c5a8629f9abfb1bbecad46639fdd330780eacd97d518146199",
-  #"0c978987e45ed560059a09aa432806f301a901bfa1465ded90d1e23a8ab6af2a",
-  #"78cda475e9e229c5f4361e9f41224cf1e05246d2bd5ef0a7212abb090d6ab7ef",
-  #"185ed179a88c625f0a4a1c4f9092800834fce6ec323a274094fab88f1f2751f0",
-  #"6bba90ec34cbf48490fd408d6277998a076f5b9957b63f7314c1ae3bd7e14584",
-  #"1a7a2100a13d4f0fe7a855cb6482d019587debf69ec6871c5cd1015759b85ace",
-  #"c9d34a7b410eda44b1e75647c04d08fbd1b46cd0c7b332ce217e59cb14e3869f",
-  #"e17c662793d0435a17558cfbd25376ef00e3107411b83818a5ade373951fdfb9",
-  #"6c8324493a5a91e1b11d12bd4bda9748cf3335d0f1721d1e1fdd275a511b8c94",
-  #"d66bcf84654513a3a4c05f7ef632e0d7bbe1d95931252ca9c73cc4758c6c6051",
-  #"d0aae844eef3ab12ec1c94c95c88fd30b05dc4acb09e7da1b832d5145607b992",
-  #"a6cd163320ab03bc40c045b782bca21d1326dcaf20b17164f653b586cf5878b0",
-  #"c7cf8d5fdd2c306eb8bfa122621a63d6dd5d043ba80c256d40672aec892dfcc7",
+  #"46ddbce68fba514b8a479cf802850fd9127c84a289ed3d803fcb324bfd0acb28",
+  #"3db3e9c93850ba6865119e4c1c63a9ee29f4b748ceed22885a4c8c07d28ddcd5",
+  #"543ba049c6fa99b2f0c71f455abed7715360656bd7babc954a311c98629570a0",
+  #"e8623401740cd43fc4f2965512d55639510b030da81a944f5db19ba9117b5c96",
+  #"1ffcea363979991f923968785be3faf6c1353580fe5284910939c8b5b7fa996e",
+  #"46ee18e73a072eb6073a07c103aee8c6440688c5ccbde29b6e900742e4b34c73",
+  #"997328c050e62dae252d72bb75f6359bf6d2825582a152c0db6a99c66d3a886c",
+  #"fa97f6af4ebf9c9206b8124ffb74255eb41d4af7c1eb33b8492efe1f2a187225",
+  #"44a39fc8610f06be13286d0e3bdc0eeee61070543bf7ca220faddbbfc63e4c73",
+  #"5443e7830aa0c0497c912848b4d245e4893793349b67bd4711d88b04d676519c",
+  #"d6b4de0447501f5f59705a91c7729d90c96aeddb9b42eba4441dd70aec9a2a72",
+  #"fca5aadc11577ca45c059157f49438703af2acef015ec9f875f9ab493fb1266e",
+  #"c4733eb7d0cee7cd894737bbd2734ecca81d91407432f17f0f459bdf9dd5809c",
+  #"e5e133dec1b1304344b133a626035aeb91d5808557854f2980eaeb579a627215",
+  #"f16fb4e0b7d855384669aae52687163f8ab8008a0e3cdce7a8a6bfd365504b77",
+  #"a7d815d08140255ccebfdef8506d042aa997ed29b6fdb9065992a91b00175971",
+  #"c4f0406966333d5b8e180f322df31948d6a51d5325bd908c510daf814b547c8d",
+  #"8b370294efcae4db557c1d2dbf15f9960a3514ea97bc6d769d1ed5964b164751",
 ]
 
 pub const reset_signature: List<ByteArray> = [
-  #"a90daae11c05427a5caa11d4c1ff5bb564b7c71055630ac06c16595b0a02be65",
-  #"c3717930502e854f811cf1e57d10126223d8c16a49e464959609af62c6db0ab7",
-  #"bc6b8d7558f06e2a0117d0c2478897011a2fca8c8dc55567858830665978f240",
-  #"59f53ff57de1c9308103a39b6350b4cee52a6ca910bd4219a8302cdc6a42b204",
-  #"ae2252d6572be4e4917deb63fdb3eab632e33b85277ff1225f1863dbdecaa3f3",
-  #"615d4bcfda76a8af97bf3f325a29504a338183d42bb478f06f6c5b25e996ca58",
-  #"682f8ac3b12211cf41ab03ce74c0066e7cfe32cd95687faf36bcf835a9f5c980",
-  #"c10bf3f12760209d83f8a86eda428038c06c0cd911888681879e2f91b07dd15f",
-  #"f6d53ebc4ff4b09fc2bc99db818ba1cd6fd1f622dac970b829ca6015a9356ac9",
-  #"c9eb81ede1ebbf740e80d7bae171f36f83f2e379244ad4e06d909213a8e48d29",
-  #"2af09cef41c59eb7bd01712661c12986e07e27c1c3e339e0d2f063e8354c5dee",
-  #"2e7aa3a15ed144b6c4fe47b0dc3c80c2641718d785aedf63729f2df4d680faa2",
-  #"32fa6bf7137766693fa1a357c5457e17bfb016e369cf4b72eab186d52b653662",
-  #"7f200ce9eb5d1e46f351a4fc3632a87c1319992afac0c7c937017f8f88c0a349",
-  #"b2399bf10b6d138a57c75dd1c46c30e7444c0753905e3b50ebf032d62923860e",
+  #"b32c194427090a5695eaaa03a620d3b1c78c5199dc17afa182f67371cfe20c42",
+  #"f9ad91bdbc771a61315e23e1c97c96a9674e473e9504f3fb57ac27a19f9c3fb8",
+  #"ca49d3ae5044057d14fb4c61f700f048437e473236d3a982661a1b5a6701a8d6",
+  #"86ba2accfa0fb0755b732ff8e768107b101b26e5bbd0f81595ef7b75636c4833",
+  #"26c3fae567e0fb40dcd41da60ba39a03a57ca65bab866f0973ce199a6bd51927",
+  #"cc6cc98b3ef60fd6e82afa6f6ead4733500ee799247a364cba5847f156f06e86",
+  #"600287fd9c09f056efaeb87c7de7f607d119b7b702dcbf38a7cef96e354595f7",
+  #"1a91d9ee7c60788245641b87da6e967d0f8cfef8fac4191525000c989cb15fe6",
+  #"800ed1c8c382a03ebeefd82a1abb1874759822f11aed0df8ac9c0dc4abc8c873",
+  #"8feee52ba18f2f8079fb68464214725d79d0d16299b063b40d2ba0cd466912c7",
+  #"6902b45770b8189f159a662a84234b68f1ca0a216d2e0890a84066aec785711f",
+  #"d346f492db8a18a901be4d169828be17347910a5392822a7f55ea5d5408a8ec7",
+  #"88acee7be7d031155389a9bacabaa32820e4396266925ac3d15d8b569df37be5",
+  #"1547657fd2c0f31f89fc6697acf7bafbdac6add739e9f94aaced2b96e8cb83ae",
+  #"1c7cb59b5ec44e56fef3ae85cda3782d5dc04d40dae39f60a06e1964c2cd6e9e",
   #"78d7cad5c7cc221a45c5e78498491fac7a872ab2f3ad666adceb68318ab40240",
-  #"dbe1f19fc663e7c6e8232d35bc1e19820b258f5c2c15a33c903e749198520cca",
-  #"94db22b4b4c866d9b6bdd844f03317504e509ea3317e8d94c2f089048634b16c",
-  #"c00d121688f5779a4575cb87dee4a4514e4f00b55d896173d9fb54e4e7b5f6ef",
-  #"50e1345f67731759c34ad719663e3bf54fd2da0f41c446513c2a7e4681853c57",
-  #"9821ff188c902ab7ae8a8a241ae86197f203e5d80d7ba33aef0546d70b8e6406",
+  #"440e1148f0f390859ccb2d223724db57c49042ccf579965d317d4655c276823b",
+  #"cb0f010a4df6f9f739349f030d99782a1b3345c617b7fff154db7f2d03c4e21c",
+  #"9e51e26874d7bc06bc46eb3f390b1ff1654e3c4960922dafd9d9c9522fd1e2e2",
+  #"fbe3683bb016b34411a9c13c72cedf91f9068656ea4209969cc6a0617e515194",
+  #"52b8b0ee00e32350fba9e023c5fa1fa97a467fd4f9e06f7907349bc29cd06c45",
   #"fe1f6752b82f2e04b519a3beae2583d8bdc8e2f1bb4fc194a01f3c5365ddd0ef",
-  #"5d2aa0a4fe450b5b810e0dabbcabfe9f9fd8d356731b7cfaaace79cd6c92e219",
-  #"c6bebf21f16e08a87cbcf2901b9c20c0271ff18b4ca8b4accd46d1e7631565a0",
-  #"9ef268b6ebb6a466f79e19a2cbb3860a96ba17121feb67c3afa1454c6d9cb83a",
-  #"b0b3791e308e41f4df7d98f79d945cc9841fa21f00e1f6194ca52b5d96649ff1",
-  #"d5a35656b27991a8d53c51fbb702de0289171fe5aed0e951a30b71a40789279d",
-  #"d21c67525f21b0b1b5d1af2f6f3ebcc8105d40574994bf0e9bce7bbedf53461c",
-  #"23e7ff26747501b9c254039a9ee00d26ff2e60e83a1d38b83652d78a39414eb6",
+  #"e0b3b0a7efb26a8d0df871470c2ad999f6c21574b5a04b28f42227b2d02f4973",
+  #"d400fbfe670fb622d2fbcc35c71a7d4642a3dce30cf8e4ce96fe6215974796d2",
+  #"beead57316c7dd0ae40f25d10425e33a41b436851d4cea5f6af1a4685f8cac14",
+  #"016227a9be78d979140805cad9eda04ad2c8ccbf9377a16c93ea598f58cc0ea3",
+  #"591b19835dc0c5d4a8bd4cf50c2f2030929f5b94f85e41b6c82aa0b2b1d3019e",
+  #"54ba122224aceae5393e7a70978d59db07b1ecd9e1081758b5d309fe7159c88f",
+  #"3752e8d892d0d4f7f329962ed28096f9e3fc01e1a1361c5ba3236e2363967053",
   #"05c35aee64962adaf0b0d9380622f30bfeacc1109c4fff269243dae83cc2789d",
-  #"2f619988982e222c42490fb24668b72e99be452c6e2a57fa28670dda699cd4f3",
-  #"2eaa78067b7e1335a1222d6e2ef608f803459cdcf91788bb9d7701cb788d2464",
-  #"e231866ac960678e6cdd361068a5f6d7c84a25ee15e92ee3296293e40318cd72",
-  #"fc029501b8148302d0517848cab66b7037eb2cfea4fc2bda30225b959e1cca7a",
-  #"d07696df143ad08524d0da349943fe5245f2e6b7fd622a78687b17f60d64506b",
-  #"379c995a249b28420700a4208475abde2a3059b3c4443d920712de94902e3f54",
-  #"6582ae56f1f5a87651e3423464ebb5499165e908314ca61c120475bbf36e6163",
-  #"b1d7177067938140abf542b3a8c09f21b5f9c51b51a1331eb32de3e110f663ca",
-  #"09f47d4dbe92a697b9e454a0cc34ddf556f27acb42edf2b873e08436be77435b",
-  #"fa7c4a3db1afa717233b73119819e921781cb47a6c004319cfbfa79693b4e5ec",
-  #"c92775240ac08af093b58091db3109367e04c81c3533a2259e341bf4d5a7fb32",
-  #"2a1ad02956d71eaac8f7bfcf7ce49ce361ed5e898aa2fbaabc25fbe8b99ee273",
-  #"359513ff42be79afd0771e8e1ae22aa69ea96d47f379d1c10a5d118394c33796",
-  #"296667a31de9e35100073d44dfaf80ce323b405a6727de1b2169c04208d6d42f",
-  #"071f143b86c13f4a597a3c14d340bfa1f89ca7e4bcff96c03e08f5568099a59e",
-  #"ee090d987748e1b2055f05ed84469a60300c58865625eeb03a92c6748505065c",
-  #"cfc7e22417337bb32d774c4725b5d31287227eea901331132dc11e34cf769aeb",
+  #"d95bfb45c558aa92e8f85bfe5c19f2b2d3650297c9302f203ef996ab5d53ef8f",
+  #"a7fb43aeb5f8a8e797e019baed9a3ceefe842a14a1d14fb18f12e79583274fb3",
+  #"1f48a87188c600e49bda10cab2c1e7d57c967dbbe6e0864284b1aaca6650a220",
+  #"8396f672298443ee4e20b12ef2e512b816a4b23639610683706e030f8f482c9e",
+  #"af85c23a3dc9ee16946d45c4db8d23670c2eb31e61d9e7d10e4167e348ac64b0",
+  #"d729b9c9dc4490b8897bc2d0dd31e0fc66224c4f70ceea195f348c8c73b05cc2",
+  #"37158a38404f35a018f620ecaca55a2a30df6abfc822c74209302edc5f81625c",
+  #"aeb10649aa95778cb6a62e5e117b6deb5e643c018722a762507e828dc5835d90",
+  #"acf61b823d15c29df57ab7916ca89ebf5954e464469ca9828bb07e3d10bb4d0a",
+  #"79e5e8c3164d8061a6f58b957879682daee00f1833467876129368420aa4fe53",
+  #"033af721097c8df561ea30679978acdbb25120dc3e2752d3f26e78629c34bcd9",
+  #"fa13ec9cd20d52491e318537a2da4a26939945839434976e2bdea5b8e31ef092",
+  #"b88e5af54ab83ed21fb67b1ab2de0d3a6c5b89bde707dfce7c4d6671c5439c3d",
+  #"c962b954de38f2a782e966c804f51bce60ebe57abd42646d2d938359ed33adcf",
+  #"5da0f7edcff8207333bd4bb2749940eeb3c4eeca5bbc8239c16fabbeff7b735f",
+  #"23bcb5ef1009976386da054b533f1526aaa12c595ff07ee63d4677bee59b3736",
+  #"7878da11f0977313c6c528ee4e61f216023d5b331d3320c3dc4eef2c5c60a96e",
   #"41ab1b0c0bce9bd283826bd37d5d54453445a3a589a99aba185b8ddc5598c133",
-  #"63555981c230921777121143ee34ae782c808eecf3a74b2fe3215370af6e28e4",
-  #"96c30e8c0b611735065e044096738f608f690a8feb8f47a402bc460f27cabe8a",
-  #"deacac53f6fcbb78ca02383aaf8f393190bfaa2506980aa88f2f69167d9403ff",
-  #"bc5b19558078c260d0e4da2a420a5f309adf918a07419f9aabe5581e69721e4e",
-  #"157ebbac13c34c2edf48724c1046cd81ffc8c4cd6da0a4bd2fad62fbdc75cd05",
-  #"bcb3b328937a90a0b5ba269a35a08ba75701c25ccdd700f4b3970f9d99f8538c",
+  #"c9ba0b43574cae8f23c86daf922f6c0ca4e8a2c64546cab27b8ade06c2439de0",
+  #"87e1080c470250b99116243c69d7019dcf87d53bfd3ef5294a4f894f81ada15a",
+  #"108a85fb009c3cb924e86bb6e7c4fcf896576a029a7fc1d0d85a0086ef552e21",
+  #"847e1cb59b55969f5c4e51538293547f846e419e0a534bd8e9410869e39e5a8d",
+  #"e8623401740cd43fc4f2965512d55639510b030da81a944f5db19ba9117b5c96",
+  #"1ffcea363979991f923968785be3faf6c1353580fe5284910939c8b5b7fa996e",
   #"60644b98bd346da2745a3273c5e5bb12c523d516c6fb8f81c34f161f73828ef3",
-  #"06b773240158d29caff4b54648abc25da49382000d8630185b27c676ca22cbbd",
-  #"096d0b5b00dbce31336012a85288e199f0f02be8d2ddc8d115ecd56fc2655187",
+  #"b1f6b0ed88053ebf7f64b03653efd2615de62e9960c93aefc1a84c4f0b356a35",
+  #"7cd27a783d16b431d16a10b33790331d4862df5b1f120443b28dec365ccae495",
   #"f842b490c92feece68a5b918fcef8a8e6a684edd046fe5dcd37b92c4019c1ed2",
-  #"2aa236f8a8c97e8620fdfd6d34b99e52da2e88dbe389d7afce1f94ccce0a7868",
-  #"bfbca5e7e241b56b4558f72aa8468561b3cde77da45752366cf13b168bb87416",
-  #"8821413c7025da8021dba11a32064a6db6cca1c4722b3e1999e2d14970125979",
-  #"b7cc804cb6b5be4503fac1414f237a8dd7d118c97276b4d7455c4cb40e368342",
-  #"b74137829e931a4c6ee781c3d53ddacf22b51e7354e6de93b7e32ccac7914a33",
-  #"f16fb4e0b7d855384669aae52687163f8ab8008a0e3cdce7a8a6bfd365504b77",
+  #"94e671444b40da91e465e803babc3ee06ef0378b6decb97da2cbb01e75453c37",
+  #"c8a73c39b5c67ef2c0261ed67159e1f9234242beeef8a9ccdbed2f424595ed93",
+  #"fb31afb406c7dc3bf0bc3ee50c28808f9bc65793a33e9f4689a731cec5925c11",
+  #"72bc039426bc226d75e5ae3d0a5c5c09f85b7bfee0b5ae1703622dfa55700230",
+  #"e5e133dec1b1304344b133a626035aeb91d5808557854f2980eaeb579a627215",
+  #"279abbb0b8dd8386728ec7d7170f316b32cbfda61dea1308470f3df8da9bf992",
   #"a7d815d08140255ccebfdef8506d042aa997ed29b6fdb9065992a91b00175971",
-  #"7ce09554e7773d51acab55dea280631bb29725af12e1c06b7f3ad74543408cef",
-  #"c7cf8d5fdd2c306eb8bfa122621a63d6dd5d043ba80c256d40672aec892dfcc7",
+  #"e28b739e97281ffdb607ce506ba251a0453cc8615a83f66edd3a9cdcabbdc8d7",
+  #"628ec3019fbe795db39db3a4004d4a319182590e6b482d5c9f304e58a26650a9",
 ]
-
 
 test firewall_recovers_after_silence() {
   let leaf = key_id(demo_pubkey)
-  let l1 = blake2b_256("l1")
-  let right = blake2b_256(bytearray.concat(blake2b_256("l2"), blake2b_256("l3")))
-  let root = blake2b_256(bytearray.concat(blake2b_256(bytearray.concat(leaf, l1)), right))
-  let lock = Firewall { ..sample(), recovery_root: root }
+  let proof = zero_siblings()
+  let root = root_of(leaf, 0, proof)
   run(
-    lock,
-    Recover { index: 0, pubkey: demo_pubkey, signature: recover_signature, proof: [l1, right] },
+    armed(root),
+    cold(recover_signature, proof),
     at(9_000, [], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
   )
 }
 
 test firewall_refuses_recovery_before_silence() fail {
   let leaf = key_id(demo_pubkey)
-  let l1 = blake2b_256("l1")
-  let right = blake2b_256(bytearray.concat(blake2b_256("l2"), blake2b_256("l3")))
-  let root = blake2b_256(bytearray.concat(blake2b_256(bytearray.concat(leaf, l1)), right))
+  let proof = zero_siblings()
   run(
-    Firewall { ..sample(), recovery_root: root },
-    Recover { index: 0, pubkey: demo_pubkey, signature: recover_signature, proof: [l1, right] },
+    armed(root_of(leaf, 0, proof)),
+    cold(recover_signature, proof),
     at(1_000, [], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
   )
 }
 
 test firewall_refuses_recovery_of_a_different_amount() fail {
   let leaf = key_id(demo_pubkey)
-  let l1 = blake2b_256("l1")
-  let right = blake2b_256(bytearray.concat(blake2b_256("l2"), blake2b_256("l3")))
-  let root = blake2b_256(bytearray.concat(blake2b_256(bytearray.concat(leaf, l1)), right))
+  let proof = zero_siblings()
   run(
-    Firewall { ..sample(), recovery_root: root },
-    Recover { index: 0, pubkey: demo_pubkey, signature: recover_signature, proof: [l1, right] },
+    armed(root_of(leaf, 0, proof)),
+    cold(recover_signature, proof),
     at(9_000, [], [pay_script_bare(ben_script, 4_999_999)], 4_999_999),
   )
 }
 
 test firewall_refuses_a_used_recovery_leaf() fail {
   let leaf = key_id(demo_pubkey)
-  let l1 = blake2b_256("l1")
-  let right = blake2b_256(bytearray.concat(blake2b_256("l2"), blake2b_256("l3")))
-  let root = blake2b_256(bytearray.concat(blake2b_256(bytearray.concat(leaf, l1)), right))
+  let proof = zero_siblings()
   run(
-    Firewall { ..sample(), recovery_root: root, used_mask: 1 },
-    Recover { index: 0, pubkey: demo_pubkey, signature: recover_signature, proof: [l1, right] },
+    Firewall { ..armed(root_of(leaf, 0, proof)), used_mask: 1 },
+    cold(recover_signature, proof),
     at(9_000, [], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
   )
 }
 
 test firewall_reset_rearms_and_burns_the_leaf() {
   let leaf = key_id(demo_pubkey)
-  let l1 = blake2b_256("l1")
-  let right = blake2b_256(bytearray.concat(blake2b_256("l2"), blake2b_256("l3")))
-  let root = blake2b_256(bytearray.concat(blake2b_256(bytearray.concat(leaf, l1)), right))
-  let lock = Firewall { ..sample(), recovery_root: root }
+  let proof = zero_siblings()
+  let root = root_of(leaf, 0, proof)
+  let lock = armed(root)
   let next =
     Firewall {
       ..lock,
-      silent_after: 3_609_000,
+      silent_commit: seal_deadline(3_609_000, next_salt),
       heartbeat_tip: blake2b_256("rearm"),
       heartbeats_left: 4,
       used_mask: 1,
@@ -688,41 +733,33 @@ test firewall_reset_rearms_and_burns_the_leaf() {
       index: 0,
       pubkey: demo_pubkey,
       signature: reset_signature,
-      proof: [l1, right],
+      proof: proof,
+      deadline: 5_000,
+      salt: open_salt,
       next_tip: blake2b_256("rearm"),
       next_deadline: 3_609_000,
+      next_salt,
       heartbeats: 4,
     },
     at(9_000, [], [pay_script(own_script, 5_000_000, next)], 5_000_000),
   )
 }
 
-// A Withdraw with a backdated lower bound and no upper bound is valid forever,
-// so it would work after the silence deadline. It must be refused.
 test firewall_refuses_a_backdated_withdraw() fail {
-  run(
-    sample(),
-    Withdraw,
-    at_open(4_999, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
-  )
+  run(sample(), take(), at_open(4_999, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000))
 }
 
 test firewall_refuses_a_heartbeat_that_stays_valid_forever() fail {
-  let lock = sample()
   let next =
-    Firewall { ..lock, heartbeat_tip: "alive", heartbeats_left: 1, silent_after: 9_000 }
-  run(
-    lock,
-    Heartbeat { reveal: "alive", next_deadline: 9_000 },
-    at_open(1_000, [], [pay_script(own_script, 5_000_000, next)], 5_000_000),
-  )
+    Firewall {
+      ..sample(),
+      heartbeat_tip: "alive",
+      heartbeats_left: 1,
+      silent_commit: seal_deadline(9_000, next_salt),
+    }
+  run(sample(), beat("alive", 9_000), at_open(1_000, [], [pay_script(own_script, 5_000_000, next)], 5_000_000))
 }
 
-// A Withdraw that expires by the deadline is the only kind accepted.
 test firewall_accepts_a_withdraw_that_expires_before_the_deadline() {
-  run(
-    sample(),
-    Withdraw,
-    at(4_000, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000),
-  )
+  run(sample(), take(), at(4_000, [signer], [pay_script_bare(ben_script, 5_000_000)], 5_000_000))
 }

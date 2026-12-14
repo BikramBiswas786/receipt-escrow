@@ -24,11 +24,11 @@ Live on preprod. One unparameterized script, so the reference script on the outp
 | Silence extended to | 2026-12-27 21:23 UTC |
 | Ceremony | `node off-chain/scripts/firewall-cli.mjs ceremony` |
 
-The ceremony command splits a fresh seed 2-of-3, rebuilds it from two shares, and prints the public root only. It does not print a seed. It is not a hardware module.
+The ceremony command is a software signer. It splits a fresh seed 2-of-3 in this process, rebuilds it from two shares, and prints the public root only. `node off-chain/scripts/firewall-cli.mjs pkcs11` refuses to sign unless `KEEL_PKCS11_MODULE` loads. It is not a hardware module and not a certification.
 
-The live script still decides "alive" from the lower bound. The source now refuses a hot-path transaction unless its upper bound is finite and expires by the deadline. That source hashes to `0c9a055ee33c92a728d8c63d0ee0b1cb45abf96247597951dadf62e8` and is not deployed. The 25 tADA vault is still `76937032…`.
+The 25 tADA vault is still script `76937032…`. That script decides "alive" from the lower bound, stores the deadline in the datum, and has four leaves. Current source refuses a hot-path transaction unless its upper bound is finite and expires by the revealed deadline, binds chain id 0, stores `blake2b(deadline || salt)`, and uses 16 leaves. That source hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201` and is not deployed.
 
-Evidence: [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md). An EVM verifier for this same blake2b signature passes `forge test` and is not deployed. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md).
+Evidence: [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md). An EVM verifier for the chain-1 digest passes `forge test` (15 tests, one `recover` at 3,931,982 gas) and is not deployed. A chain-0 signature does not verify there. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md). Grant note, not an application: [spec/grant.md](spec/grant.md).
 
 ## Try it
 
@@ -85,7 +85,7 @@ Funding: [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421ce
 
 ## Rules, and the check that covers each one
 
-`just test-on-chain` runs 71 checks, 0 failures. The firewall, the 32-byte signature, the four-leaf mask, and the fee sponsor are in that run. Twenty are the shield. Ten are the seal. Eight are the 1-byte WOTS probe. Seven are the cardano-init gift card and the scaffold deadline receipt. Spec: [spec/firewall.md](spec/firewall.md), [spec/seal.md](spec/seal.md), [spec/shield.md](spec/shield.md), [spec/wots.md](spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
+`just test-on-chain` runs 74 checks, 0 failures. Twenty are the shield. Ten are the seal. Eight are the 1-byte WOTS probe. Seven are the cardano-init gift card and the scaffold deadline receipt. The firewall, the sixteen-leaf tree, the cold-path seam, and the 32-byte signature are in that run. Spec: [spec/firewall.md](spec/firewall.md), [spec/seal.md](spec/seal.md), [spec/shield.md](spec/shield.md), [spec/wots.md](spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
 
 | Rule | What it says | Check |
 | --- | --- | --- |

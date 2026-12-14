@@ -37,7 +37,7 @@
     <div class="eyebrow">Cardano preprod · dead-man treasury · not a post-quantum product</div>
     <h1>Keel</h1>
     <p class="lede">Signers withdraw only while they check in. After silence, one unused hash-based leaf pays a script. The leaf signs the beneficiary, the lovelace, and the validity start. The vault does not pay the network fee.</p>
-    <p><span class="pill">71 checks</span><span class="pill">32-byte digest</span><span class="pill">4 leaves</span><span class="pill">no fee</span></p>
+    <p><span class="pill">74 checks</span><span class="pill">32-byte digest</span><span class="pill">live script is the older one</span><span class="pill">no fee</span></p>
   </header>
   <main>
     <div class="card" style="margin-bottom:1rem">
@@ -62,7 +62,7 @@
       <div class="card">
         <h2>What it refuses</h2>
         <p class="muted" style="margin:.2rem 0 .6rem">Wrong address, short payment, split, kept token, empty family, wrong issuer, version 0, early claim, wrong preimage. Each is a named check.</p>
-        <p class="ok" style="margin:0">just test-on-chain · 71 checks · 0 failed</p>
+        <p class="ok" style="margin:0">just test-on-chain · 74 checks · 0 failed</p>
       </div>
     </div>
 
@@ -90,13 +90,13 @@
     <h2>How a claim works</h2>
     <div class="card">
       <p style="margin:.2rem 0"><b>By heartbeat.</b> Reveal the next hash. The deadline moves forward, at most 90 days, and only while the previous window is still open. The same coins come back to the vault.</p>
-      <p style="margin:.2rem 0"><b>By recovery.</b> After silence, one unused leaf of a four-leaf set signs a 32-byte digest. The digest is the beneficiary, the lovelace, and the validity start. The output must be the script named in the datum. The sponsor input, not the vault, covers the fee. Collateral is still a key, and it is not the treasury.</p>
+      <p style="margin:.2rem 0"><b>By recovery.</b> On the live vault, after silence, one unused leaf of the deployed four-leaf set signs a 32-byte digest. The output must be the script named in the datum. The sponsor input, not the vault, covers the fee. Collateral is still a key, and it is not the treasury. Source that is not deployed uses 16 leaves, a chain id, and a hashed deadline.</p>
       <p style="margin:.2rem 0"><b>By key, on the shield.</b> After the date, the beneficiary signs and ContractsLibrary <code>is_authorized</code> accepts the authorizer.</p>
       <p style="margin:.2rem 0"><b>The 1-byte probe.</b> Four keccak chains on one byte. It does not bind a payout. It is not this firewall.</p>
     </div>
 
     <h2>What this is not</h2>
-    <p class="muted">Not a lattice check. Not ML-DSA. Not a quantum-safe ledger. The live withdraw path is Ed25519, and it closes when the heartbeat stops. Not a protocol fee. Not mainnet. Not an external audit. Not a KMS. The ceremony command splits a seed locally and prints no secret. The EVM contract verifies this blake2b signature in Foundry and is not deployed. It does not share the preprod leaf mask. The Midnight circuit compiles and does not spend this vault.</p>
+    <p class="muted">Not a lattice check. Not ML-DSA. Not a quantum-safe ledger. The live withdraw path is Ed25519, and it closes when the heartbeat stops. Not a protocol fee. Not mainnet. Not an external audit. Not a KMS and not FIPS. The ceremony command is software: it splits a seed in this process and prints no secret. <code>pkcs11</code> refuses without a module. The live script is <span class="mono">76937032…</span>. Source hash <span class="mono">6a952eb4…</span> is not that UTxO. The EVM contract checks a chain-1 blake2b signature in Foundry, rejects the chain-0 signature, and is not deployed. One recover measured 3,931,982 gas. The Midnight circuit compiles and does not spend this vault.</p>
 
     <h2>Code</h2>
     <p><a href="https://github.com/BikramBiswas786/receipt-escrow">BikramBiswas786/receipt-escrow</a>. The slug is the cardano-init name. Spec <span class="mono">spec/firewall.md</span>. Evidence <span class="mono">evidence/firewall-preprod.json</span>.</p>

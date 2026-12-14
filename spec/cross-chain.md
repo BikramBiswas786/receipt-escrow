@@ -1,41 +1,48 @@
 # Cross-chain
 
-Cardano preprod is the live vault. The EVM file is a verifier for that signature, executed in Foundry, not a deployment. Midnight is a separate ledger. None of this is a post-quantum product, an EIP-8141 frame, or a bridge.
+Cardano preprod is the live vault. The EVM file is a chain-1 verifier, executed in Foundry, not a deployment. Midnight is a separate ledger. None of this is a post-quantum product, an EIP-8141 frame, or a bridge. A signature for chain 0 does not verify on chain 1.
 
 ## What is live
 
-Cardano preprod only. Hash is blake2b-256. The recover digest is tag `0x00`, a script credential (`0x01` plus the 28-byte hash), lovelace, POSIX start, and the leaf index. Four leaves. Spec: [firewall.md](firewall.md).
+Cardano preprod only. Hash is blake2b-256. Script `769370327a836966d009394371d349968b51dd49df93cd9868e6b4f4`. That deployed script is the older one: four leaves, the deadline in the datum, no chain id in the digest. Spec: [firewall.md](firewall.md).
+
+Source, not deployed, hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201`. Its recover digest is tag `0x00`, chain id `0`, a script credential (`0x01` plus the 28-byte hash), lovelace, POSIX start, and the leaf index. Sixteen leaves, four siblings.
 
 ## What was run
 
-`forge test` from this repository, Foundry 1.10.1, solc 0.8.28:
+`forge test` from this repository, Foundry 1.10.1, solc 0.8.28. Fifteen tests passed: five BLAKE2b vectors and ten firewall tests.
 
 | Check | Result |
 | --- | --- |
-| BLAKE2b-256 of `""`, `"abc"`, a 128-byte block, and a 200-byte message | Match `@noble/hashes/blake2b` |
-| Aiken `demo_signature` walked to `demo_pubkey`'s key id | Pass, about 4.2M gas |
-| `firewall-lib` recover signature, leaf 0, `[sibling, uncle]` | `verifyRecover` true |
-| Amount plus one lovelace | Rejected |
-| Sibling and uncle swapped | Rejected |
+| BLAKE2b-256 of `""`, `"abc"`, a 128-byte block, and a 200-byte message | Match the known digests |
+| `hash32` / `hashPair` | Match `digest` of the same bytes |
+| Aiken `demo_signature` walked to `demo_pubkey`'s key id | Pass |
+| Chain-1 `firewall-lib` recover signature, leaf 0, four siblings | `verifyRecover` true |
+| Chain-0 signature over the same amount, start, and index | Rejected |
+| Amount plus one | Rejected |
+| First sibling damaged | Rejected |
 | Second `recover` of leaf 0 | Rejected, mask stays `1` |
+| `block.timestamp` past `start/1000 + 1 hour` | Rejected, mask stays `0` |
+| `coldVerifier` pointed at a test contract | The test contract is called. It is not ML-DSA |
+| One `recover` | 3,931,982 gas |
 
-The vector is `off-chain/scripts/parity-vector.mjs`. It writes [../evm/ParityVector.sol](../evm/ParityVector.sol) from the same library the preprod CLI uses. The master in that script is `blake2b("keel-parity-test-master")`. It is not the preprod vault.
+The vector is `off-chain/scripts/parity-vector.mjs`. It writes [../evm/ParityVector.sol](../evm/ParityVector.sol). The master in that script is `blake2b("keel-parity-test-master")`. It is not the preprod vault.
 
 ```bash
-cd off-chain && node scripts/parity-vector.mjs
+cd off-chain && node scripts/parity-vector.mjs && node scripts/crosschain-vector.mjs
 forge test
 ```
 
-`sameSignature` in `off-chain/scripts/crosschain-vector.mjs` means this cryptographic check. It does not mean one ceremony already spends both chains.
+`sameSignature` in `off-chain/scripts/crosschain-vector.mjs` is false. `replayableAcrossChains` is false. The walk is the same algorithm. The digest is not.
 
 ## What is still not true
 
 - The contract is not deployed. Nothing on Ethereum holds the 25 tADA.
-- `start` is Cardano POSIX milliseconds. It is not compared to `block.timestamp`.
-- The signed integer is lovelace in the digest. On this contract the same integer is wei.
-- The preprod used-mask is not this contract's `usedMask`. There is no bridge. A backup restore on one chain does not burn the leaf on the other.
-- A domain tag of `0x0002` hashes to a different digest (`domainSeparatedDigestMatches: false` in the vector script). Partitioning leaves by chain would stop replay by making the signatures different. It would not be the same signature, and it would change the live 4-leaf script. That change was not made.
-- Keccak of the same payload is still a different digest. The 1-byte probe in [wots.md](wots.md) is that older hash. It is not this verifier.
+- On chain 1 the signed integer is wei and `start` is checked against `block.timestamp`. On the source Cardano script the integer is lovelace and the chain byte is 0. The numbers are not interchangeable.
+- The preprod used-mask is not this contract's `usedMask`. There is no bridge.
+- Keccak of the chain-1 payload is still a different digest. The 1-byte probe in [wots.md](wots.md) is that older hash. It is not this verifier.
+- 3.9M gas is the measured `recover`. `hash32` did not remove that cost. No ZK verifier was added.
+- The live preprod script was not rebuilt, so none of the source digest changes apply to the 25 tADA output.
 
 ## Midnight
 

@@ -1,5 +1,5 @@
-# Build artifacts
-/target/
+# Aiken writes this beside the source. The tracked copy is blueprint/plutus.json.
+on-chain/plutus.json
 # Foundry
 out/
 cache/
@@ -30,3 +30,6 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Local Netlify state. Do not commit.
+.netlify/

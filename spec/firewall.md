@@ -11,6 +11,7 @@ The 1-byte vault in [wots.md](wots.md) is an earlier cost probe. It cannot bind 
 Cardano’s transaction id commits to the redeemers, so a signature carried inside the redeemer cannot cover `tx.id`. The script rebuilds the digest and checks the signature against that:
 
 - tag `0x00` for a recovery, `0x01` for a reset
+- chain id, 1 byte. Cardano is `0`. The EVM verifier uses `1`. A signature for one does not verify on the other
 - beneficiary credential (`0x00` + verification-key hash, or `0x01` + script hash)
 - lovelace of this input, 8 bytes, big-endian
 - validity start, POSIX milliseconds, 8 bytes
@@ -19,25 +20,29 @@ Cardano’s transaction id commits to the redeemers, so a signature carried insi
 
 Hash is blake2b-256. Winternitz uses w = 16: 64 nibbles plus a 3-nibble checksum, 67 chains. Verification walks each chain from head to tail. It does not index a list of 67 elements. A full check is about 1.15B CPU and 3.6M memory, under the preprod cap.
 
-Keccak was measured and did not fit that cap, so the live signature stayed blake2b-256. `evm/KeelFirewall.sol` now checks that same signature through the EIP-152 blake2f precompile. Foundry accepts the `firewall-lib` recover signature and the Aiken demo vector. The contract is not deployed, and it does not share the preprod used-mask. See [cross-chain.md](cross-chain.md).
+Keccak was measured and did not fit that cap, so the signature stayed blake2b-256. `evm/KeelFirewall.sol` checks the same walk on chain 1, with the amount in wei and `start` checked against `block.timestamp`. Foundry accepts the chain-1 signature and rejects the chain-0 signature. One `recover` measured 3,931,982 gas. The contract is not deployed, and it does not share the preprod used-mask. See [cross-chain.md](cross-chain.md).
+
+The cold-path signature check is `on-chain/lib/cold.ak`. The firewall calls `accepts`. That module is Winternitz. Replacing it would be a different verifier. This repository does not contain ML-DSA.
 
 ## Datum
 
 One unparameterized script. The authorizer lives in the datum, so every treasury can share one script hash and one CIP-33 reference script.
 
-`Firewall`: family, version, authorizer credential, `silent_after`, heartbeat tip, heartbeats left, recovery root, used-mask, beneficiary credential, `require_script`.
+`Firewall`: family, version, authorizer credential, `silent_commit`, heartbeat tip, heartbeats left, recovery root, used-mask, beneficiary credential, `require_script`.
+
+`silent_commit` is `blake2b-256(u64be deadline || 32-byte salt)`. The salt is revealed in the redeemer. A salt that is already public does not hide the deadline. The live preprod datum still stores the raw deadline. This commitment is source only.
 
 Family must be non-empty and version at least 1. With `require_script`, the beneficiary must be a script. A verification key is refused.
 
 ## Actions
 
-Heartbeat, while the transaction's upper bound is finite and at or before `silent_after`. The lower bound is chosen by the spender and can be backdated, so it does not prove the hot path is still open. A transaction with no finite upper bound is valid forever and is refused. The reveal hashes to the current tip. The new deadline is after the current one, after `start`, and at most 90 days ahead. The same lovelace and tokens come back to this script with the tip, the countdown, and the deadline updated.
+Heartbeat, while the transaction's upper bound is finite and at or before the revealed deadline. The lower bound is chosen by the spender and can be backdated, so it does not prove the hot path is still open. A transaction with no finite upper bound is valid forever and is refused. The reveal hashes to the current tip. The new deadline is after the current one, after `start`, and at most 90 days ahead. The same lovelace and tokens come back to this script with the tip, the countdown, and a new commitment.
 
 Withdraw, under the same upper-bound rule. A backdated lower bound with no upper bound is refused. `is_authorized` from ContractsLibrary runs unmodified. The input value is paid exactly to the beneficiary.
 
-Recover, only once `start >= silent_after`. The leaf index must be clear in the used-mask, the public key must sit in the 4-leaf Merkle tree, and the signature must match the recovery digest. Exact payment, including tokens.
+Recover, only once `start` is at or after the revealed deadline. The leaf index must be clear in the used-mask, the public key must sit in the 16-leaf Merkle tree (four siblings), and `cold.accepts` must accept the recovery digest. Exact payment, including tokens.
 
-Reset, same silence rule and the same one-time leaf. It sets a new tip, a new deadline inside the 90-day window, and 1 to 64 heartbeats, and it sets the used bit. The value stays in the vault.
+Reset, same silence rule and the same one-time leaf. It sets a new tip, a new deadline commitment inside the 90-day window, and 1 to 64 heartbeats, and it sets the used bit. The value stays in the vault.
 
 ## Fee
 
@@ -47,13 +52,13 @@ Cardano still requires a verification-key collateral UTxO. That output is dust. 
 
 ## Keys
 
-Off-chain, `firewall-lib.mjs` derives each chain secret as blake2b(master || leaf || chain). A 2-of-3 Shamir split over GF(256) breaks the master seed. `firewall-cli.mjs ceremony` rebuilds from two shares and prints only the public root, tip, and leaf ids. A local state file records the next heartbeat and which leaves are used. Reusing a leaf or a heartbeat is refused before a signature is built.
+Off-chain, `firewall-lib.mjs` derives each chain secret as blake2b(master || leaf || chain). A 2-of-3 Shamir split over GF(256) breaks the master seed. `firewall-cli.mjs ceremony` is labeled software. It rebuilds from two shares inside this process and prints only the public root, tip, and leaf ids. A counter advances by one and refuses a repeated leaf. `firewall-cli.mjs pkcs11` throws if `KEEL_PKCS11_MODULE` is unset or does not load, and it does not sign with the software keys.
 
-No HSM adapter is included. Do not describe this as SOC2, YubiHSM, or a hosted KMS.
+This is not an HSM. The seed is in process memory on the software path. Do not describe it as FIPS 140-3, NIST SP 800-208 certification, SOC2, YubiHSM, or a hosted KMS.
 
 ## Preprod
 
-Deployed 2026-12-13. The reference script on the firewall output hashes to the payment credential. This deployed script still uses the lower bound for the hot path. The source fix is not on that UTxO. A rebuild hashes to `0c9a055ee33c92a728d8c63d0ee0b1cb45abf96247597951dadf62e8`.
+Deployed 2026-12-13. The reference script on the firewall output hashes to the payment credential. The deployed script still uses the lower bound for the hot path, stores the deadline in the datum, and has four leaves. None of the source changes below are on that UTxO. A rebuild of the current source hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201`.
 
 | | |
 | --- | --- |

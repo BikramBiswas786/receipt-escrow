@@ -3,6 +3,10 @@ import { bytesToHex, hexToBytes, randomBytes } from "@noble/hashes/utils";
 
 export const CHAINS = 67;
 export const WIDTH = 16;
+export const LEAF_COUNT = 16;
+export const MERKLE_DEPTH = 4;
+export const CHAIN_CARDANO = 0;
+export const CHAIN_EVM = 1;
 const WINDOW_MS = 7_776_000_000;
 
 const b2 = (bytes) => blake2b(bytes, { dkLen: 32 });
@@ -94,34 +98,51 @@ export function keyId(pubkey) {
 }
 
 export function merkle(leaves) {
-  const raw = leaves.map((hex) => hexToBytes(hex));
-  const left = b2(concat(raw[0], raw[1]));
-  const right = b2(concat(raw[2], raw[3]));
-  const root = b2(concat(left, right));
-  const proofs = [
-    [leaves[1], bytesToHex(right)],
-    [leaves[0], bytesToHex(right)],
-    [leaves[3], bytesToHex(left)],
-    [leaves[2], bytesToHex(left)],
-  ];
-  return { root: bytesToHex(root), proofs };
+  if (leaves.length !== LEAF_COUNT) throw new Error(`need ${LEAF_COUNT} leaves`);
+  let level = leaves.map((hex) => hexToBytes(hex));
+  const layers = [level];
+  while (level.length > 1) {
+    const next = [];
+    for (let i = 0; i < level.length; i += 2) next.push(b2(concat(level[i], level[i + 1])));
+    level = next;
+    layers.push(level);
+  }
+  const proofs = leaves.map((_, index) => {
+    const path = [];
+    let cursor = index;
+    for (let layer = 0; layer < layers.length - 1; layer++) {
+      path.push(bytesToHex(layers[layer][cursor ^ 1]));
+      cursor = Math.floor(cursor / 2);
+    }
+    return path;
+  });
+  return { root: bytesToHex(layers[layers.length - 1][0]), proofs };
 }
 
 function credBytes(scriptHash) {
   return concat(Uint8Array.of(0x01), hexToBytes(scriptHash));
 }
 
-export function recoverDigest(scriptHash, lovelace, start, index) {
+export function recoverDigest(scriptHash, lovelace, start, index, chain = CHAIN_CARDANO) {
   return bytesToHex(
-    b2(concat(Uint8Array.of(0x00), credBytes(scriptHash), u8be(lovelace, 8), u8be(start, 8), u8be(index, 1))),
+    b2(concat(Uint8Array.of(0x00, chain), credBytes(scriptHash), u8be(lovelace, 8), u8be(start, 8), u8be(index, 1))),
   );
 }
 
-export function resetDigest(scriptHash, lovelace, start, index, nextTip, nextDeadline, heartbeats) {
+export function resetDigest(
+  scriptHash,
+  lovelace,
+  start,
+  index,
+  nextTip,
+  nextDeadline,
+  heartbeats,
+  chain = CHAIN_CARDANO,
+) {
   return bytesToHex(
     b2(
       concat(
-        Uint8Array.of(0x01),
+        Uint8Array.of(0x01, chain),
         credBytes(scriptHash),
         u8be(lovelace, 8),
         u8be(start, 8),
@@ -178,7 +199,7 @@ export function joinShares(first, second) {
 export function createVaultKeys(heartbeats = 8) {
   const master = randomBytes(32);
   const beat = heartbeatChain(heartbeats);
-  const leaves = [0, 1, 2, 3].map((index) => leafKey(master, index));
+  const leaves = Array.from({ length: LEAF_COUNT }, (_, index) => leafKey(master, index));
   const tree = merkle(leaves.map((leaf) => keyId(leaf.pubkey)));
   return {
     master: bytesToHex(master),
@@ -191,27 +212,65 @@ export function createVaultKeys(heartbeats = 8) {
   };
 }
 
-export function publicView(keys, extra = {}) {
+export function publicState(keys) {
   return {
     recoveryRoot: keys.root,
     heartbeatTip: keys.heartbeat.tip,
     heartbeatsRemaining: keys.heartbeat.reveals.length - keys.nextHeartbeat,
     usedLeaves: keys.leaves.filter((leaf) => leaf.used).map((leaf) => leaf.index),
     leafIds: keys.leaves.map((leaf) => keyId(leaf.pubkey)),
-    ...extra,
+    leafCounter: keys.leaves.filter((leaf) => leaf.used).length,
+    chain: CHAIN_CARDANO,
   };
+}
+
+export function exportPublic(keys) {
+  const view = publicState(keys);
+  const raw = JSON.stringify(view);
+  if (keys.master && raw.includes(keys.master)) throw new Error("export contained the seed");
+  for (const leaf of keys.leaves || []) {
+    for (const secret of leaf.secrets || []) {
+      if (secret && raw.includes(secret)) throw new Error("export contained a chain secret");
+    }
+  }
+  for (const reveal of (keys.heartbeat && keys.heartbeat.reveals) || []) {
+    if (reveal && raw.includes(reveal)) throw new Error("export contained a heartbeat reveal");
+  }
+  for (const share of keys.shares || []) {
+    if (share && share.y && raw.includes(share.y)) throw new Error("export contained a share");
+  }
+  return view;
+}
+
+export function publicView(keys, extra = {}) {
+  const view = { ...exportPublic(keys), ...extra };
+  if (keys.master && JSON.stringify(view).includes(keys.master)) {
+    throw new Error("export contained the seed");
+  }
+  return view;
 }
 
 export function noteUsed(keys, kind, index) {
   if (kind === "heartbeat") {
-    if (keys.nextHeartbeat >= keys.heartbeat.reveals.length) {
+    if (!keys.heartbeat || keys.nextHeartbeat >= keys.heartbeat.reveals.length) {
       throw new Error("heartbeat chain is spent");
     }
+    const before = keys.nextHeartbeat;
     keys.nextHeartbeat += 1;
+    if (keys.nextHeartbeat !== before + 1) throw new Error("heartbeat counter rolled back");
   } else if (kind === "leaf") {
+    if (!Number.isInteger(index) || index < 0 || index >= LEAF_COUNT) {
+      throw new Error("leaf out of range");
+    }
     const leaf = keys.leaves[index];
-    if (leaf.used) throw new Error("recovery leaf already used");
+    if (!leaf || leaf.used) throw new Error("recovery leaf already used");
+    const used = keys.leaves.filter((item) => item.used).length;
     leaf.used = true;
+    if (keys.leaves.filter((item) => item.used).length !== used + 1) {
+      throw new Error("leaf counter rolled back");
+    }
+  } else {
+    throw new Error("unknown note");
   }
   return keys;
 }

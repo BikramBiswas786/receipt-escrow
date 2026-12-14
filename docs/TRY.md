@@ -21,7 +21,7 @@ cd receipt-escrow
 just test-on-chain
 ```
 
-Expected last line: `68 checks, 0 errors, 0 warnings`.
+Expected last line: `74 checks, 0 errors, 0 warnings`.
 
 The Keel checks are named in the [README](../README.md) table. A refusal that starts passing is a real finding. The ones that matter for the mempool copy are `shield_refuses_preimage_to_other`, `shield_refuses_short_pay`, `shield_refuses_split_away`, and `seal_refuses_preimage_redirect`.
 

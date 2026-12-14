@@ -112,4 +112,45 @@ library Blake2b256 {
             if iszero(ok) { revert(0, 0) }
         }
     }
+
+    /// @dev blake2b-256 of exactly 32 bytes. Same bytes as `digest` of those 32 bytes.
+    function hash32(bytes32 data) internal view returns (bytes32 result) {
+        result = _hashWords(data, bytes32(0), 32, false);
+    }
+
+    /// @dev blake2b-256 of two concatenated 32-byte words.
+    function hashPair(bytes32 left, bytes32 right) internal view returns (bytes32 result) {
+        result = _hashWords(left, right, 64, true);
+    }
+
+    function _hashWords(bytes32 first, bytes32 second, uint256 t0, bool pair) private view returns (bytes32 result) {
+        uint256 checkpoint;
+        assembly {
+            checkpoint := mload(0x40)
+        }
+        bytes memory state = new bytes(64);
+        _init(state);
+        assembly {
+            let h := add(state, 32)
+            let args := mload(0x40)
+            for { let i := 0 } lt(i, 224) { i := add(i, 32) } {
+                mstore(add(args, i), 0)
+            }
+            mstore8(add(args, 3), 12)
+            let copied := staticcall(gas(), 4, h, 64, add(args, 4), 64)
+            if iszero(copied) { revert(0, 0) }
+            mstore(add(args, 68), first)
+            if pair {
+                mstore(add(args, 100), second)
+            }
+            for { let b := 0 } lt(b, 8) { b := add(b, 1) } {
+                mstore8(add(args, add(196, b)), and(shr(mul(b, 8), t0), 0xff))
+            }
+            mstore8(add(args, 212), 1)
+            let ok := staticcall(gas(), 9, args, 213, h, 64)
+            if iszero(ok) { revert(0, 0) }
+            result := mload(h)
+            mstore(0x40, checkpoint)
+        }
+    }
 }

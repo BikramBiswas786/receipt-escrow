@@ -39,4 +39,11 @@ contract Blake2b256Test {
             "200"
         );
     }
+
+    function test_hash32MatchesDigest() public view {
+        bytes32 word = hex"344d28eaa5f80ef5c85878e515b07578b3d14c1408e669ed95e74551aa19f02a";
+        require(Blake2b256.hash32(word) == Blake2b256.digest(abi.encodePacked(word)), "hash32");
+        bytes32 other = hex"bddd813c634239723171ef3fee98579b94964e3bb1cb3e427262c8c068d52319";
+        require(Blake2b256.hashPair(word, other) == Blake2b256.digest(abi.encodePacked(word, other)), "pair");
+    }
 }

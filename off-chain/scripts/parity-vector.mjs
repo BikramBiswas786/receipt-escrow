@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { blake2b } from "@noble/hashes/blake2b";
 import { bytesToHex } from "@noble/hashes/utils";
-import { keyId, leafKey, merkle, recoverDigest, signDigest, verifyDigest } from "./firewall-lib.mjs";
+import { keyId, leafKey, merkle, recoverDigest, signDigest, verifyDigest, CHAIN_EVM, CHAIN_CARDANO, LEAF_COUNT } from "./firewall-lib.mjs";
 
 const root = new URL("../../", import.meta.url);
 const ak = readFileSync(new URL("./on-chain/lib/wots256.ak", root), "utf8");
@@ -34,17 +34,23 @@ if (!verifyDigest(demoPub, demoSig, demoDigest)) {
 }
 
 const master = blake2b(new TextEncoder().encode("keel-parity-test-master"), { dkLen: 32 });
-const leaves = [0, 1, 2, 3].map((index) => leafKey(master, index));
+const leaves = Array.from({ length: LEAF_COUNT }, (_, index) => leafKey(master, index));
 const ids = leaves.map((leaf) => keyId(leaf.pubkey));
 const tree = merkle(ids);
 const cred = "82151cd1ad5cbb20bfc28c4fb6d43788de1b54cb9123ddc17ea146a5";
 const amount = 12_000_000;
 const start = 1_797_197_014_000;
 const index = 0;
-const digest = recoverDigest(cred, amount, start, index);
+const digest = recoverDigest(cred, amount, start, index, CHAIN_EVM);
+const cardanoDigest = recoverDigest(cred, amount, start, index, CHAIN_CARDANO);
 const signature = signDigest(leaves[0].secrets, digest);
+const cardanoSignature = signDigest(leaves[0].secrets, cardanoDigest);
 if (!verifyDigest(leaves[0].pubkey, signature, digest)) {
   throw new Error("generated recover signature failed the JS verifier");
+}
+if (cardanoDigest === digest) throw new Error("chain id did not change the digest");
+if (verifyDigest(leaves[0].pubkey, cardanoSignature, digest)) {
+  throw new Error("a chain-0 signature verified as chain 1");
 }
 if (keyId(leaves[0].pubkey) !== ids[0]) {
   throw new Error("leaf id drifted");
@@ -63,7 +69,7 @@ const otherTag = bytesToHex(
 );
 if (otherTag === digest) throw new Error("domain tag did not change the digest");
 
-const wrongAmount = recoverDigest(cred, amount + 1, start, index);
+const wrongAmount = recoverDigest(cred, amount + 1, start, index, CHAIN_EVM);
 if (wrongAmount === digest) throw new Error("amount is not in the digest");
 
 const sol = `// SPDX-License-Identifier: Apache-2.0
@@ -77,9 +83,12 @@ library ParityVector {
     uint64 internal constant START = ${start};
     uint8 internal constant INDEX = ${index};
     bytes32 internal constant DIGEST = hex"${digest}";
+    bytes32 internal constant CARDANO_DIGEST = hex"${cardanoDigest}";
     bytes32 internal constant ROOT = hex"${tree.root}";
-    bytes32 internal constant SIBLING = hex"${tree.proofs[0][0]}";
-    bytes32 internal constant UNCLE = hex"${tree.proofs[0][1]}";
+    bytes32 internal constant PROOF_0 = hex"${tree.proofs[0][0]}";
+    bytes32 internal constant PROOF_1 = hex"${tree.proofs[0][1]}";
+    bytes32 internal constant PROOF_2 = hex"${tree.proofs[0][2]}";
+    bytes32 internal constant PROOF_3 = hex"${tree.proofs[0][3]}";
     bytes32 internal constant DEMO_DIGEST = hex"${demoDigest}";
     bytes32 internal constant DEMO_KEY_ID = hex"${keyId(demoPub)}";
 
@@ -89,6 +98,17 @@ library ParityVector {
 
     function recoverSignature() internal pure returns (bytes memory) {
         return hex"${signature.join("")}";
+    }
+
+    function cardanoSignature() internal pure returns (bytes memory) {
+        return hex"${cardanoSignature.join("")}";
+    }
+
+    function proof() internal pure returns (bytes32[4] memory out) {
+        out[0] = PROOF_0;
+        out[1] = PROOF_1;
+        out[2] = PROOF_2;
+        out[3] = PROOF_3;
     }
 }
 `;
@@ -101,7 +121,8 @@ console.log(
       demoVerifiedInJs: true,
       recoverVerifiedInJs: true,
       demoKeyId: keyId(demoPub),
-      cardanoRecoverDigest: digest,
+      evmRecoverDigest: digest,
+      cardanoRecoverDigest: cardanoDigest,
       recoveryRoot: tree.root,
       domainTag0x0002Digest: otherTag,
       domainSeparatedDigestMatches: false,

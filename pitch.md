@@ -21,11 +21,11 @@ Live on Cardano preprod:
 - Seal, 20 tADA, same payout rule, until 2026-12-27 19:28 UTC.
 - A 1-byte WOTS probe, 20 tADA. It is not the firewall. It does not bind a recipient.
 
-`just test-on-chain` is 71 checks, 0 failures.
+`just test-on-chain` is 74 checks, 0 failures. `forge test` is 15 tests. One chain-1 `recover` measured 3,931,982 gas.
 
-A local 2-of-3 share split prints a public custody view and does not print the seed: `node off-chain/scripts/firewall-cli.mjs ceremony`.
+A local software 2-of-3 share split prints a public custody view and does not print the seed: `node off-chain/scripts/firewall-cli.mjs ceremony`. `pkcs11` refuses without a module. That refusal is not an HSM.
 
-Not live: mainnet, an external audit, ML-DSA, a quantum-safe ledger, SOC2, YubiHSM, AWS KMS, a hosted relayer, an Ethereum deployment, a Midnight deployment. `evm/KeelFirewall.sol` verifies the preprod blake2b signature under `forge test`. It is not deployed, and it does not share the preprod leaf mask. Collateral is still a verification-key UTxO.
+Not live: mainnet, an external audit, ML-DSA, a quantum-safe ledger, FIPS 140-3, NIST SP 800-208 certification, SOC2, YubiHSM, AWS KMS, a hosted relayer, an Ethereum deployment, a Midnight deployment. The 25 tADA vault is still `76937032…`. Source hash `6a952eb4…` is not that UTxO. `evm/KeelFirewall.sol` verifies a chain-1 blake2b signature under `forge test` and rejects the chain-0 signature. It is not deployed. Collateral is still a verification-key UTxO.
 
 ## What a reviewer should not be told
 
