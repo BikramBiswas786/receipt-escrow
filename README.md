@@ -21,8 +21,13 @@ The chains have not upgraded. Cardano still requires an Ed25519 collateral. Midn
 `midnight/keel_heartbeat.compact` has `attestKeel`. It does not walk the Winternitz chains and it does not spend the vault. The hash is the signal that crosses.
 
 ```bash
-cd off-chain && node scripts/half-quantum.mjs
+cd off-chain && node scripts/use.mjs status
+cd off-chain && node scripts/use.mjs open
 ```
+
+`status` reads the public preprod outputs. The 21 tADA hold is alive until 2026-12-30. The original 25 tADA vault is alive until 2026-12-27. Neither can be opened before that.
+
+`open` locks 21 tADA that is already silent and recovers it with one blake2b Winternitz leaf. Confirmed: lock [`75819d84…`](https://preprod.cardanoscan.io/transaction/75819d8447ff02e3966e9c88db18975fc8dddc5388ce5325c4295f6413f0986d), recover [`02b499a7…`](https://preprod.cardanoscan.io/transaction/02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919). Digest `faaffac2…`. Midnight keccak bind `08a36527…`. Evidence: [evidence/usable-open.json](evidence/usable-open.json). The leaf key is not in git.
 
 The EVM keccak plugin and the BLAKE2b-on-EVM gas tests are in [archive/evm/](archive/evm/). They are not the product.
 

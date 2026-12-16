@@ -1,0 +1,15 @@
+{
+  "product": "keel-use-open",
+  "network": "cardano-preprod",
+  "whatItIs": "Already-silent vault opened by one blake2b Winternitz leaf. Midnight bind is keccak of the vault id and that digest.",
+  "lock": "75819d8447ff02e3966e9c88db18975fc8dddc5388ce5325c4295f6413f0986d",
+  "recover": "02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919",
+  "keelDigest": "faaffac2408b90269b4b997cbaefc5e255271aa2a376858d9242cc0c318f260f",
+  "midnightBound": "08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4",
+  "firewall": "6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201",
+  "not": [
+    "a bridge",
+    "an on-chain lattice check",
+    "mainnet"
+  ]
+}
