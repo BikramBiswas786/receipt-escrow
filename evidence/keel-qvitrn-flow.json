@@ -1,0 +1,45 @@
+{
+  "product": "keel-qvitrn-flow-v1",
+  "whatItIs": "Same public bytes hashed two ways. Cardano continuity stores blake2b-256. Q-VITRN stores keccak-256 of those bytes.",
+  "whatItIsNot": [
+    "a bridge",
+    "a shared spent-mask",
+    "an on-chain ML-DSA check",
+    "a post-quantum Midnight proof",
+    "mainnet"
+  ],
+  "descriptor": "keel-qvitrn-flow-v1\nhash=blake2b-256 on cardano, keccak-256 on midnight\nkeel-firewall=6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201\nkeel-continuity=cb1fa709c6fb614fa93b243ac770a2c35acdd71061198db2c5cbee12\nsuite-run=49734027026\ntoken-1=b1a55cdbff20953288bc3cb927b28a61e2c4d734233f019cffc98496301028df chain=preprod\nnft-1=eafe1b44287827b94a68909fa4f19879bc037cc2e6611759b25d0f8ad95659b4 chain=preprod\nsft-et-1=2956a31a0df764f1ce9c64a85f19f1df30143028553de4cadac7b79dc4e6b3af chain=preprod\nfungible-1=acd5bc201aba161215af26cc0b3e864c7c811fe06f1715d5c765dc918ea3f6bd chain=none\nnft-auth-1=74c7bd3ea7523a9d61e1eed607e770da74cca98c5944f8986ed85b9009d32ebe chain=none\ngovernance-1=2b463b81c7a16eb4bcc14a874fb5b26c6e50c73755c2809e3218a979dc7775a2 chain=none",
+  "keelCommit": "fb5204d65d1e0b197dad687ba8edf911f1d925d21fced8eb04dfcc4bf2bda0cb",
+  "qvitrnCommit": "9f190f7e56009acfa158dc1b696da9472e537e2b8ddf472baea99df375d4d6c5",
+  "mldsaCommit": "54477466d9441f8946698339e331fa04ea0f98ddd41789dd07dd3a0f432d5322",
+  "noLatticeReveal": "keel-qvitrn-flow-v1-no-lattice-key",
+  "profiles": {
+    "token-1": {
+      "id": "b1a55cdbff20953288bc3cb927b28a61e2c4d734233f019cffc98496301028df",
+      "chain": "preprod"
+    },
+    "nft-1": {
+      "id": "eafe1b44287827b94a68909fa4f19879bc037cc2e6611759b25d0f8ad95659b4",
+      "chain": "preprod"
+    },
+    "sft-et-1": {
+      "id": "2956a31a0df764f1ce9c64a85f19f1df30143028553de4cadac7b79dc4e6b3af",
+      "chain": "preprod"
+    },
+    "fungible-1": {
+      "id": "acd5bc201aba161215af26cc0b3e864c7c811fe06f1715d5c765dc918ea3f6bd",
+      "chain": "none"
+    },
+    "nft-auth-1": {
+      "id": "74c7bd3ea7523a9d61e1eed607e770da74cca98c5944f8986ed85b9009d32ebe",
+      "chain": "none"
+    },
+    "governance-1": {
+      "id": "2b463b81c7a16eb4bcc14a874fb5b26c6e50c73755c2809e3218a979dc7775a2",
+      "chain": "none"
+    }
+  },
+  "tx": "5772a318147716b7cd0acb772dfc26656b8328d3ff21b16089a1f085366de38e",
+  "continuityAddress": "addr_test1wr93lfcfcmakznaf8vjr43ms5tp44nwhzps3nrdjch97uysfwuul6",
+  "confirmed": true
+}

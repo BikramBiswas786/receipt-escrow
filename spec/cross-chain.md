@@ -6,7 +6,7 @@ Cardano preprod is the live vault. The EVM files are Foundry verifiers, not a de
 
 Cardano preprod only. Hash is blake2b-256. Script `769370327a836966d009394371d349968b51dd49df93cd9868e6b4f4`. That deployed script is the older one: four leaves, the deadline in the datum, no chain id in the digest. Spec: [firewall.md](firewall.md).
 
-Source, not deployed, hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201`. Its recover digest is tag `0x00`, chain id `0`, a script credential (`0x01` plus the 28-byte hash), lovelace, POSIX start, and the leaf index. Sixteen leaves, four siblings.
+Source script `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201` is deployed on preprod. Its recover digest is tag `0x00`, chain id `0`, a script credential (`0x01` plus the 28-byte hash), lovelace, POSIX start, and the leaf index. Sixteen leaves, four siblings. The older four-leaf vault `76937032…` is still unspent.
 
 ## What was run
 
@@ -38,6 +38,24 @@ forge test
 ```
 
 `sameSignature` in `off-chain/scripts/crosschain-vector.mjs` is false. `replayableAcrossChains` is false. The walk is the same algorithm. The digest is not.
+
+## Keel to Q-VITRN
+
+The link is a hash of public bytes, not a bridge. `evidence/keel-qvitrn-flow.json` is the descriptor. Cardano continuity stores `blake2b-256` of those bytes. Q-VITRN stores `keccak-256` of the same bytes. The two digests are different on purpose: each chain uses its native hash.
+
+| | |
+| --- | --- |
+| Continuity | `addr_test1wr93lfcfcmakznaf8vjr43ms5tp44nwhzps3nrdjch97uysfwuul6` |
+| Bind tx | [`5772a318…`](https://preprod.cardanoscan.io/transaction/5772a318147716b7cd0acb772dfc26656b8328d3ff21b16089a1f085366de38e) |
+| BLAKE2b commit | `fb5204d65d1e0b197dad687ba8edf911f1d925d21fced8eb04dfcc4bf2bda0cb` |
+| Keccak commit | `9f190f7e56009acfa158dc1b696da9472e537e2b8ddf472baea99df375d4d6c5` |
+| Suite | Q-VITRN Preprod run 49734027026 |
+
+```bash
+cd off-chain && node scripts/qvitrn-flow.mjs
+```
+
+The continuity output does not spend the firewall and does not move a Midnight balance. A Keel signature does not open a Q-VITRN account. A Q-VITRN receipt does not spend this vault. There is no shared used-mask. The ML-DSA field on this output is the hash of the public string `keel-qvitrn-flow-v1-no-lattice-key`. It is not a lattice key.
 
 ## What is still not true
 
