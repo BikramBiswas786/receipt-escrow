@@ -6,7 +6,7 @@ Prototype for funding. Not submitted. No letter of intent.
 
 Keel is a Cardano preprod dead-man treasury. Recovery after silence is a Winternitz leaf over blake2b-256. Q-VITRN is the Midnight asset standard. A Q-VITRN spend is a Keccak-256 preimage plus an Ed25519 intent. The Compact proof is an elliptic-curve zk-SNARK.
 
-They are not the same ledger. The link is a hash.
+They are not the same ledger. The link is a hash. The packed receipt is `evidence/unified-crosschain-receipt.json`. Word 9 is `08a36527…`. No Midnight transaction was sent, so the Preview evidence count stays 111.
 
 ## The signal
 

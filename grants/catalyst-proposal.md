@@ -12,6 +12,7 @@ Cardano preprod. Dead-man treasury. Signers withdraw while they check in. After 
 | Probe recover | [`0d2cfebe…`](https://preprod.cardanoscan.io/transaction/0d2cfebe6af53359ea2bc01ba37288b71344024812d436c0ce4bea366c1eb132) |
 | Continuity | `cb1fa709…`, binds `blake2b` of an ML-DSA-65 public key and of a Q-VITRN profile |
 | Earlier vault | `76937032…`, 25 tADA heartbeated, 12 tADA recovered to a script |
+| Receipt | `receipt-v1`, recover `02b499a7…`, Word 9 `08a36527…`, not submitted to Midnight |
 
 ## Half quantum
 

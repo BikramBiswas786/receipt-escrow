@@ -29,7 +29,9 @@ cd off-chain && node scripts/use.mjs open
 
 `open` locks 21 tADA that is already silent and recovers it with one blake2b Winternitz leaf. Confirmed: lock [`75819d84…`](https://preprod.cardanoscan.io/transaction/75819d8447ff02e3966e9c88db18975fc8dddc5388ce5325c4295f6413f0986d), recover [`02b499a7…`](https://preprod.cardanoscan.io/transaction/02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919). Digest `faaffac2…`. Midnight keccak bind `08a36527…`. Evidence: [evidence/usable-open.json](evidence/usable-open.json). The leaf key is not in git.
 
-The EVM keccak plugin and the BLAKE2b-on-EVM gas tests are in [archive/evm/](archive/evm/). They are not the product.
+`node scripts/bridge-intent.mjs` packs that bind into Word 9 of a Mode 1 intent and writes [evidence/unified-crosschain-receipt.json](evidence/unified-crosschain-receipt.json). The intent is not submitted. `node scripts/guardian.mjs selftest` refuses a reused leaf after an fsync and a read-back. `node scripts/watch.mjs` reads the two preprod vaults and does not submit. [off-chain/inspector.html](off-chain/inspector.html) is the same read.
+
+The EVM keccak plugin stays in [archive/evm/](archive/evm/). Foundry previously measured Keccak `verifyRecover` at 141,288 gas and BLAKE2b `recover` at 3,931,982 gas. Those files were not moved back, and `forge` was not re-run here. They are not the product.
 
 **Team:** Bikram Biswas, solo (`BikramBiswas786`)
 

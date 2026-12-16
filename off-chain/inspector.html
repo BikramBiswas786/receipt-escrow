@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Keel and Q-VITRN</title>
+  <style>
+    body { font: 16px/1.4 sans-serif; margin: 2rem; max-width: 42rem; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border-bottom: 1px solid #ccc; text-align: left; padding: 0.4rem; }
+    code { font-size: 0.85em; }
+  </style>
+</head>
+<body>
+  <h1>Cross-chain vault inspector</h1>
+  <p>Read-only. The Cardano check is Koios. Midnight contracts are links, not a spend. Word 9 is not a submitted transaction.</p>
+  <table>
+    <thead><tr><th>Vault</th><th>Published silence</th><th>Live</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <h2>Bind</h2>
+  <p>Word 9 <code>08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4</code></p>
+  <p>Recover <a href="https://preprod.cardanoscan.io/transaction/02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919">02b499a7…</a></p>
+  <p>Mode 1 <code>f125cd8d…</code> · hybrid-6 <code>58cd0ce8…</code> · Grade 2 <code>8d15ef41…</code></p>
+  <script>
+    const vaults = [
+      ["firewall-v2", "addr_test1wp4f2t45tgwza58ue2a00zcum8am7alkcp7re5ssr6e7yqg9y6x24", "2026-12-30T06:44:37Z"],
+      ["original-25", "addr_test1wpmfxupj02pkjekspyu5xuwnfxtgk5waf80e8nvcdrntfaq9lmttp", "2026-12-27T21:23:14Z"]
+    ];
+    const body = document.getElementById("rows");
+    for (const [id, address, silentAt] of vaults) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${id}</td><td>${silentAt}</td><td>…</td>`;
+      body.appendChild(tr);
+      fetch("https://preprod.koios.rest/api/v1/address_utxos", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ _addresses: [address] })
+      }).then((res) => res.json()).then((rows) => {
+        const ada = rows.reduce((sum, row) => sum + Number(row.value), 0) / 1e6;
+        const alive = Date.now() < Date.parse(silentAt);
+        tr.lastElementChild.textContent = `${rows.length} outputs, ${ada} tADA, ${alive ? "alive" : "silent"}`;
+      }).catch(() => {
+        tr.lastElementChild.textContent = "Koios blocked in this browser";
+      });
+    }
+  </script>
+</body>
+</html>
