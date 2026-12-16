@@ -18,7 +18,7 @@ Live on Cardano preprod, script `769370327a836966d009394371d349968b51dd49df93cd9
 
 That UTxO was not migrated.
 
-Source, not deployed, hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201`. It binds a chain id, stores `blake2b(deadline || salt)`, and checks 16 leaves. The scaffold validators were moved to `archive/` and are no longer in that Aiken path. The last quoted full run before the move was 74 checks. `forge test` is 19 tests. One BLAKE2b chain-1 `recover` costs 3,931,982 gas. `KeccakWotsVerifier.verifyRecover` measured 141,288 gas. The routed keccak `recover` measured 234,622 gas. A chain-0 signature does not verify on the BLAKE2b router. A BLAKE2b signature does not verify on the keccak verifier. Midnight compiles and does not spend this vault. Neither EVM contract is deployed.
+Script `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201` is deployed on preprod. It binds a chain id, stores `blake2b(deadline || salt)`, and checks the Winternitz cold path. The 16 December rebuild is probe deploy `929cac2b…`, recover `0d2cfebe…`, hold `fb01766b…`. The earlier hold `99e339e1…` is still unspent. The scaffold validators were moved to `archive/` and are no longer in that Aiken path. Active `aiken check` is 31 checks, 0 errors. `forge test` is 19 tests. One BLAKE2b chain-1 `recover` costs 3,931,982 gas. `KeccakWotsVerifier.verifyRecover` measured 141,288 gas. The routed keccak `recover` measured 234,622 gas. A chain-0 signature does not verify on the BLAKE2b router. A BLAKE2b signature does not verify on the keccak verifier. Midnight compiles and does not spend this vault. Neither EVM contract is deployed. The cold path is hash-based. The hot path is still Ed25519. There is no on-chain ML-DSA verifier.
 
 ## Architecture
 
