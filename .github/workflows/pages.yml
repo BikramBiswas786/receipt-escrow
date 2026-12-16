@@ -4,7 +4,7 @@ on:
     branches: [feat/grant-readiness]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -12,15 +12,31 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: guide is present
+        run: test -f off-chain/guide/index.html && test -f off-chain/guide/app.js
+      # The previous run failed because this repository has no Pages site
+      # (GET /pages returned 404, and the integration token cannot create one).
+      # Ask the product to enable Actions deploys. If that is refused, the
+      # gh-pages branch below is still published.
+      - id: pages
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: off-chain/guide
-      - id: deployment
+      - if: steps.pages.outcome == 'success'
+        id: deployment
         uses: actions/deploy-pages@v4
+      - name: publish guide branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./off-chain/guide
+          publish_branch: gh-pages
+          force_orphan: true

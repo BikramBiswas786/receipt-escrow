@@ -31,5 +31,6 @@ off-chain/.env
 .DS_Store
 Thumbs.db
 
-# Local Netlify state. Do not commit.
-.netlify/
+# Rust build output. Do not commit.
+target/
+coprocessor/**/target/

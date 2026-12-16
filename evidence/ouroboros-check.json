@@ -1,0 +1,23 @@
+{
+  "blocks": 8,
+  "oldest_height": 5535988,
+  "tip_height": 5535995,
+  "tip_hash": "56414fd37866632c0256d92585fc0cb80cc0c405d164da43e05bbe97d4a14d4c",
+  "recover_tx": "02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919",
+  "recover_included": true,
+  "midnight_bound": "08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4",
+  "journal": "f503313edda9a1a55261a4e9df78b859fc2be4c3643ed6a78b731d0c6bd4000e",
+  "linkage": "koios parent_hash chain; header CBOR was not in the payload",
+  "vrf": "not checked; Koios block_info has no VRF proof bytes",
+  "confirmations_at_fetch": 1617,
+  "k": 2160,
+  "stark": false,
+  "sp1": false,
+  "risc0": false,
+  "not": [
+    "a Praos VRF check",
+    "a KES check",
+    "a trustless light client",
+    "a STARK of the header chain"
+  ]
+}

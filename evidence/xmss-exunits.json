@@ -1,0 +1,37 @@
+{
+  "aiken": "v1.1.24",
+  "plutus": "v3",
+  "checks": 49,
+  "failed": 0,
+  "cap": {
+    "cpu": 1400000000,
+    "mem": 4200000
+  },
+  "xmss_treasury": [
+    {
+      "test": "mask_roundtrip",
+      "mem": 136932,
+      "cpu": 42052192,
+      "status": "pass"
+    },
+    {
+      "test": "merkle_root_matches_independent_vector",
+      "mem": 261786,
+      "cpu": 76212588,
+      "status": "pass"
+    },
+    {
+      "test": "wots_leaf_opens_once",
+      "mem": 4041237,
+      "cpu": 1316181120,
+      "status": "pass"
+    },
+    {
+      "test": "swapped_sibling_is_refused",
+      "mem": 385154,
+      "cpu": 113977524,
+      "status": "pass"
+    }
+  ],
+  "note": "wots_leaf_opens_once is one full 67-chain BLAKE2b WOTS open, a depth-12 Merkle check, the bitmask update, and a second open that fails on the spent bit. cpu 1316181120 and mem 4041237 are under the 1.4B / 4.2M cap."
+}
