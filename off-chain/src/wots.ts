@@ -2,7 +2,7 @@ import { keccak_256 } from "@noble/hashes/sha3";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils";
 
 /** Winternitz one-time signature, w = 16, one-byte message, four chains.
- *  Matches on-chain/lib/wots.ak. A key signs once. Reuse is unsafe.
+ *  Matches archive/on-chain/lib/wots.ak. A key signs once. Reuse is unsafe.
  */
 export const W = 16;
 export const CHAINS = 4;

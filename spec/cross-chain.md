@@ -1,6 +1,6 @@
 # Cross-chain
 
-Cardano preprod is the live vault. The EVM file is a chain-1 verifier, executed in Foundry, not a deployment. Midnight is a separate ledger. None of this is a post-quantum product, an EIP-8141 frame, or a bridge. A signature for chain 0 does not verify on chain 1.
+Cardano preprod is the live vault. The EVM files are Foundry verifiers, not a deployment. Midnight is a separate ledger. None of this is a post-quantum product, an EIP-8141 frame, or a bridge. A signature for chain 0 does not verify on chain 1, and a BLAKE2b signature does not verify on the keccak verifier.
 
 ## What is live
 
@@ -10,7 +10,7 @@ Source, not deployed, hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd21
 
 ## What was run
 
-`forge test` from this repository, Foundry 1.10.1, solc 0.8.28. Fifteen tests passed: five BLAKE2b vectors and ten firewall tests.
+`forge test` from this repository, Foundry 1.10.1, solc 0.8.28. Nineteen tests passed: five BLAKE2b vectors, ten firewall tests, and four keccak verifier tests.
 
 | Check | Result |
 | --- | --- |
@@ -24,9 +24,13 @@ Source, not deployed, hashes to `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd21
 | Second `recover` of leaf 0 | Rejected, mask stays `1` |
 | `block.timestamp` past `start/1000 + 1 hour` | Rejected, mask stays `0` |
 | `coldVerifier` pointed at a test contract | The test contract is called. It is not ML-DSA |
-| One `recover` | 3,931,982 gas |
+| One BLAKE2b `recover` | 3,931,982 gas |
+| Keccak `verifyRecover` | 141,288 gas |
+| Keccak routed `recover` (staticcall plus payout) | 234,622 gas |
 
-The vector is `off-chain/scripts/parity-vector.mjs`. It writes [../evm/ParityVector.sol](../evm/ParityVector.sol). The master in that script is `blake2b("keel-parity-test-master")`. It is not the preprod vault.
+The keccak rows are `evm/KeccakWotsVerifier.sol` behind `coldVerifier`. Same 67 chains and w = 16. The hash is the `keccak256` opcode, so a BLAKE2b signature fails that verifier. The router does not check the external root against its own `recoveryRoot`. Neither contract is deployed.
+
+The vector is `off-chain/scripts/parity-vector.mjs`. It writes [../evm/ParityVector.sol](../evm/ParityVector.sol). The master in that script is `blake2b("keel-parity-test-master")`. It is not the preprod vault. The keccak test signs inside Foundry from `keccak256("keel-keccak-wots" || chain index)`. That key is not a vault.
 
 ```bash
 cd off-chain && node scripts/parity-vector.mjs && node scripts/crosschain-vector.mjs
@@ -40,8 +44,8 @@ forge test
 - The contract is not deployed. Nothing on Ethereum holds the 25 tADA.
 - On chain 1 the signed integer is wei and `start` is checked against `block.timestamp`. On the source Cardano script the integer is lovelace and the chain byte is 0. The numbers are not interchangeable.
 - The preprod used-mask is not this contract's `usedMask`. There is no bridge.
-- Keccak of the chain-1 payload is still a different digest. The 1-byte probe in [wots.md](wots.md) is that older hash. It is not this verifier.
-- 3.9M gas is the measured `recover`. `hash32` did not remove that cost. No ZK verifier was added.
+- Keccak of the chain-1 payload is a different digest from BLAKE2b of those same bytes. `KeccakWotsVerifier` checks the keccak digest. It does not verify the preprod vault.
+- The isolated keccak check measured 141,288 gas. The routed recover measured 234,622 gas. That is the Foundry number, not a mainnet quote. No ZK verifier was added.
 - The live preprod script was not rebuilt, so none of the source digest changes apply to the 25 tADA output.
 
 ## Midnight

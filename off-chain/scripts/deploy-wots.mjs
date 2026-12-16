@@ -1,3 +1,5 @@
+// Historical deployer. Validator source is archive/on-chain/validators/wots_vault.ak.
+// A fresh `aiken build` does not emit wots_vault.wots_vault.spend.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import {

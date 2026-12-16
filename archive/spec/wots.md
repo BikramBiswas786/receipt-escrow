@@ -2,7 +2,7 @@
 
 This file is the 1-byte cost probe. It is not the treasury firewall. A one-byte message cannot bind a recipient, an amount, or a validity bound. The script that does is [firewall.md](firewall.md): 32-byte blake2b-256, four leaves, a heartbeat, and a fee sponsor.
 
-`on-chain/validators/wots_vault.ak` and `on-chain/lib/wots.ak`.
+`archive/on-chain/validators/wots_vault.ak` and `archive/on-chain/lib/wots.ak`. Not on the active Aiken path.
 
 A Winternitz one-time signature with w = 16. The message is one byte. Two 4-bit digits plus a two-digit checksum make four chains. Each public-key element is keccak_256 applied 15 times to a secret. A signature reveals the intermediate value for each digit. Verification hashes the rest of the way.
 

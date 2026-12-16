@@ -24,6 +24,6 @@ against: if the code and the spec disagree, one of them is wrong.
 - [`firewall.md`](firewall.md): the dead-man treasury.
 - [`cross-chain.md`](cross-chain.md): what Foundry and Midnight actually ran.
 - [`grant.md`](grant.md): a note of what is built and what is not. Not a submitted application.
-- [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the generated project.
-- [`seal.md`](seal.md), [`shield.md`](shield.md), [`wots.md`](wots.md): the other locks.
 - [`review.md`](review.md): self-review, not an external audit.
+
+Archived scaffold specs: [`../archive/spec/giftcard.md`](../archive/spec/giftcard.md), [`../archive/spec/seal.md`](../archive/spec/seal.md), [`../archive/spec/shield.md`](../archive/spec/shield.md), [`../archive/spec/wots.md`](../archive/spec/wots.md).

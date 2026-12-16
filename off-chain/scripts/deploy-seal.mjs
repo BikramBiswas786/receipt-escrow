@@ -1,3 +1,5 @@
+// Historical deployer. Validator source is archive/on-chain/validators/seal.ak.
+// A fresh `aiken build` does not emit seal.seal.spend.
 import { readFileSync, writeFileSync } from "node:fs";
 import { keccak_256 } from "@noble/hashes/sha3";
 import { bytesToHex } from "@noble/hashes/utils";

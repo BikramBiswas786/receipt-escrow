@@ -4,9 +4,31 @@ Keel is a dead-man treasury on Cardano with a hash-based post-quantum recovery p
 
 On `feat/grant-readiness` the cold path is the post-quantum recovery. ML-DSA-65 is the off-chain custody signature (`off-chain/scripts/pq.mjs`). A companion continuity lock binds the blake2b of that ML-DSA public key and of a Q-VITRN Midnight Preview contract. This is not an on-chain lattice verifier and not a claim that the whole ledger is quantum-safe. Ed25519 is the path that works while the signers are alive. The hash path opens only after silence. Cardano still requires a verification-key collateral output. That output is dust, not the vault. The validators are open. A KMS, a hosted relayer, and an attestation service are not in this repository.
 
-The shield and the seal are the cardano-init envelopes: a Keccak-256 commitment, a bound payout, and ContractsLibrary `is_authorized` unmodified. The 1-byte WOTS vault is a cost probe. It cannot bind a transaction. The firewall replaces it for that job. Spec: [spec/firewall.md](spec/firewall.md). Post-quantum boundary: [spec/pq.md](spec/pq.md).
+The shield and the seal were the cardano-init envelopes: a Keccak-256 commitment, a bound payout, and ContractsLibrary `is_authorized` unmodified. The 1-byte WOTS vault was a cost probe. It cannot bind a transaction. Those sources are in [archive/](archive/README.md). The firewall is the product. Spec: [spec/firewall.md](spec/firewall.md). Post-quantum boundary: [spec/pq.md](spec/pq.md).
 
 The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0`.
+
+## Modules
+
+Three cold paths. Only the Cardano vault is deployed. The hash is chosen per chain because BLAKE2b-256 is native on Cardano and keccak256 is native on the EVM. Forcing one hash onto the other chain is what makes a full Winternitz check expensive. Neither path is ML-DSA.
+
+### A. Cardano treasury firewall (BLAKE2b-256)
+
+`on-chain/validators/firewall.ak`, `sponsor.ak`, `on-chain/lib/wots256.ak`, `cold.ak`, `fewtime.ak`. Hot withdrawals use Ed25519 while the heartbeat is current. Cold recovery is BLAKE2b-256 Winternitz, 16 leaves, with `blake2b(deadline || salt)` and a sponsor input up to 2 tADA. This is the preprod vault below.
+
+### B. EVM router (BLAKE2b-256 plugin, keccak256 default for an EVM-only key)
+
+`evm/KeelFirewall.sol` is the policy router. `coldVerifier` starts as that contract, which runs BLAKE2b-256 through EIP-152 so the same signature algorithm as Cardano can be checked on an EVM. One `recover` on that path measured 3,931,982 gas.
+
+`evm/KeccakWotsVerifier.sol` is the EVM-native 67-chain, w = 16 check on the `keccak256` opcode. `setColdVerifier` points the router at it. Foundry measured `verifyRecover` at 141,288 gas and the routed `recover` (the staticcall plus the payout) at 234,622 gas. A BLAKE2b signature does not pass the keccak verifier. The router trusts the external verifier's boolean and does not compare roots. Nothing here is deployed.
+
+### C. Midnight heartbeat
+
+`midnight/keel_heartbeat.compact` proves a private note. It does not verify Winternitz and it does not spend the Cardano vault.
+
+ML-DSA-65 stays the off-chain custody signature in `off-chain/scripts/pq.mjs`. There is no on-chain ML-DSA or SLH-DSA verifier, and CIP-0206 and EIP-8141 are not implemented in this repository.
+
+The shield, the seal, the gift card, the deadline receipt, and the 1-byte WOTS probe are in [archive/](archive/README.md). Their preprod locks are still listed below. They are not the product entry.
 
 **Team:** Bikram Biswas, solo (`BikramBiswas786`)
 
@@ -25,7 +47,7 @@ Live on preprod. Script hash `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101e
 | ML-DSA commit | `8cead8ae…` (off-chain, `@noble/post-quantum`) |
 | Q-VITRN bind | `qvitrn-hybrid-6:58cd0ce8…` (Midnight Preview) |
 
-Evidence: [evidence/firewall-v2-preprod.json](evidence/firewall-v2-preprod.json). The original vault remains at [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md), [spec/pq.md](spec/pq.md). An EVM verifier for the chain-1 digest passes `forge test` (15 tests) and is not deployed. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md). Grant drafts: [grants/](grants/).
+Evidence: [evidence/firewall-v2-preprod.json](evidence/firewall-v2-preprod.json). The original vault remains at [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md), [spec/pq.md](spec/pq.md). `forge test` is 19 tests (5 BLAKE2b vectors, 10 firewall tests, 4 keccak verifier tests). The EVM contracts are not deployed. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md). Grant drafts: [grants/](grants/).
 
 ## Original firewall (master baseline)
 
@@ -100,7 +122,7 @@ Funding: [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421ce
 
 ## Rules, and the check that covers each one
 
-`just test-on-chain` runs 74 checks, 0 failures. Twenty are the shield. Ten are the seal. Eight are the 1-byte WOTS probe. Seven are the cardano-init gift card and the scaffold deadline receipt. The firewall, the sixteen-leaf tree, the cold-path seam, and the 32-byte signature are in that run. Spec: [spec/firewall.md](spec/firewall.md), [spec/seal.md](spec/seal.md), [spec/shield.md](spec/shield.md), [spec/wots.md](spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
+The scaffold sources now live in [archive/](archive/README.md), so they are not part of `aiken check` in `on-chain/`. The last full run before that move was 74 checks, 0 failures: twenty shield, ten seal, eight 1-byte WOTS, seven gift-card and deadline-receipt, plus the firewall. This environment did not re-run Aiken after the move. Do not quote 74 as the current active count. Spec: [spec/firewall.md](spec/firewall.md), [archive/spec/seal.md](archive/spec/seal.md), [archive/spec/shield.md](archive/spec/shield.md), [archive/spec/wots.md](archive/spec/wots.md). Self-review, not an external audit: [spec/review.md](spec/review.md).
 
 | Rule | What it says | Check |
 | --- | --- | --- |
@@ -133,7 +155,7 @@ Funding: [`e1122a84…`](https://preprod.cardanoscan.io/transaction/e1122a8421ce
 
 Early, wrong preimage, unsigned, other key, missing datum, and empty preimage are refused on the shield as well (`shield_refuses_*`).
 
-The generated gift card (5 checks) and the earlier deadline receipt (2 checks) still pass. They are the scaffold. Keel is the entry.
+The generated gift card (5 checks) and the earlier deadline receipt (2 checks) were part of the 74-check tree. Their source is in [archive/](archive/README.md). They are not in the active Aiken directory.
 
 ## Price
 

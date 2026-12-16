@@ -24,9 +24,11 @@ interface IColdVerifier {
  * `amount` is wei. `start` is POSIX milliseconds. recover() accepts it only
  * inside a one-hour window of block.timestamp. Sixteen leaves, four siblings.
  *
- * `coldVerifier` starts as this contract, which runs the Winternitz check.
- * The primary can point it at another contract. That other contract is called
- * with staticcall. This file does not implement ML-DSA or EIP-8141.
+ * `coldVerifier` starts as this contract, which runs the BLAKE2b Winternitz check.
+ * The primary can point it at KeccakWotsVerifier for the keccak256 walk, or back
+ * here for the Cardano-compatible walk. The other contract is called with staticcall.
+ * This file does not implement ML-DSA or EIP-8141. An external verifier is trusted
+ * for its boolean; this contract does not compare that verifier's root to recoveryRoot.
  */
 contract KeelFirewall {
     bytes32 public immutable recoveryRoot;

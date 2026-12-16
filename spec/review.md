@@ -4,7 +4,7 @@ This is a review by the author against the spec. It is not an external audit, an
 
 ## What was checked
 
-`on-chain/validators/shield.ak`, `on-chain/validators/seal.ak`, and the preprod locks in `evidence/preprod-keel.json`.
+`archive/on-chain/validators/shield.ak`, `archive/on-chain/validators/seal.ak`, and the preprod locks in `evidence/preprod-keel.json`.
 
 `just test-on-chain` on 13 Dec 2026, after the output check: 37 checks, 0 failures. Twenty are the shield. Ten are the seal. Seven are the cardano-init gift card and the scaffold deadline receipt.
 

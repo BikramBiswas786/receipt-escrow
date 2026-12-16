@@ -1,3 +1,5 @@
+// Historical deployer. Validator source is archive/on-chain/validators/shield.ak.
+// A fresh `aiken build` does not emit shield.shield.spend. The committed blueprint still has the old code.
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { keccak_256 } from "@noble/hashes/sha3";

@@ -1,3 +1,4 @@
+// Historical. Validator source is archive/on-chain/validators/seal.ak.
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { keccak_256 } from "@noble/hashes/sha3";

@@ -1,6 +1,6 @@
 # Shield
 
-The shield is Keel's entry validator. It is `on-chain/validators/shield.ak`.
+The shield was an early Keel envelope. Source is now `archive/on-chain/validators/shield.ak`. It is not on the active Aiken path.
 
 ## Parameter
 
