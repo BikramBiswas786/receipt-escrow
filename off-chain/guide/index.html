@@ -1,0 +1,2162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=e1d8ebf2-e5a2-4fd6-bf2a-ca0e3fb8e6d0
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q-VITRN guide · Post-quantum hybrid token and asset standard on Midnight Preview</title>
+<meta name="description" content="Post-quantum hybrid token and asset standard on Midnight Preview: read the guide, check real transactions on the public indexer and recompute the published vectors in your browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="top">
+  <div class="brand">
+    <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 4.5v9c0 6.8-5.1 12.5-12 14-6.9-1.5-12-7.2-12-14v-9L16 2z" fill="#36d1c4"/><circle cx="16" cy="14" r="4.2" fill="none" stroke="#04201d" stroke-width="2.2"/><path d="M16 18.2v5.3M16 21h3" stroke="#04201d" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Q-VITRN guide</h1>
+      <p class="tagline">Post-quantum hybrid token and asset standard on Midnight Preview</p>
+    </div>
+  </div>
+  <div class="top__actions">
+    <span class="net-badge" title="Network: Midnight Preview">Preview</span>
+    <label class="adv switch"><input type="checkbox" id="advanced" class="switch__input" role="switch" aria-describedby="advHint"><span class="switch__track" aria-hidden="true"></span><span>Advanced <span class="switch__hint" id="advHint">developer tabs</span></span></label>
+    <button type="button" class="icon-btn" id="themeToggle" aria-label="Switch between light and dark theme" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg></button>
+  </div>
+</header>
+<p class="trust" role="note"><strong>This app never asks for your recovery phrase or keys. Your wallet keeps them.</strong><span class="trust__more"> It reads public data from the Midnight Preview indexer and sends nothing.</span></p>
+<nav id="nav" aria-label="Sections">
+  <button data-view="verify" class="active">Verify</button>
+  <button data-view="guide">Guide</button>
+  <button data-view="wallet">Get a wallet</button>
+  <button data-view="evidence">Evidence</button>
+  <button data-view="vaults">Vaults</button>
+  <button data-view="keycheck">Check the math</button>
+  <button data-view="roadmap">Roadmap</button>
+  <button data-view="build" class="advanced-only">Build</button>
+  <button data-view="hold" class="advanced-only">Hold</button>
+  <button data-view="prove" class="advanced-only">Prove</button>
+</nav>
+<main id="main">
+
+<section id="v-verify" class="view">
+  <div class="intro">
+    <p class="badge-hybrid">Post-quantum hybrid · live on Midnight Preview</p>
+    <p class="intro__lead"><strong>Q-VITRN is a post-quantum hybrid standard for tokens and digital assets on Midnight.</strong> Think of a safe that needs your signature and a one-time code. The code changes every time the safe opens. A future quantum computer might learn to fake signatures, but it cannot guess the code.</p>
+    <p class="intro__checks small">Each move needs the owner's Ed25519 signature and a one-time 32-byte secret whose <span class="term" data-term="hash">hash</span> is stored on chain. Every move locks in a new secret. The zero-knowledge proof and the signature are classical; the part that resists quantum attacks is the rotating Keccak-256 hash lock (SHA-256 in Mode 2) that the circuit checks on every spend.</p>
+  </div>
+
+  <h2>Which path are you?</h2>
+  <div class="paths">
+    <article class="card path">
+      <span class="path__icon" aria-hidden="true">1</span>
+      <h3>I'm new to this</h3>
+      <p class="small">A browser is all you need. About 10 minutes.</p>
+      <ol>
+        <li><a href="#1-q-vitrn-in-plain-words" data-goto="1-q-vitrn-in-plain-words">Read Q-VITRN in plain words</a></li>
+        <li><a href="#lookup" data-scroll="lookup">Check a real transaction below</a></li>
+        <li><a href="#/wallet" data-view-link="wallet">Get a Lace wallet on Preview</a> (optional, free test coins)</li>
+        <li><a href="#part-i-the-browser-path" data-goto="part-i-the-browser-path">Follow the browser path</a></li>
+      </ol>
+    </article>
+    <article class="card path">
+      <span class="path__icon" aria-hidden="true">2</span>
+      <h3>I build on Midnight</h3>
+      <p class="small">2 minutes to verify, about an hour to a transfer of your own.</p>
+      <ol>
+        <li><a href="#part-ii-the-midnight-path" data-goto="part-ii-the-midnight-path">Follow the Midnight path</a></li>
+        <li><a href="#/keycheck" data-view-link="keycheck">Recompute the published vectors</a></li>
+        <li><a href="#/evidence" data-view-link="evidence">Check every evidence receipt</a></li>
+        <li><a href="#/build" data-view-link="build">Pick a profile to build on</a> (Advanced)</li>
+      </ol>
+    </article>
+    <article class="card path">
+      <span class="path__icon" aria-hidden="true">3</span>
+      <h3>I build on another chain</h3>
+      <p class="small">EVM chains or elsewhere. 15 minutes to reproduce the vectors.</p>
+      <ol>
+        <li><a href="#part-iii-the-cross-chain-path" data-goto="part-iii-the-cross-chain-path">Follow the cross-chain path</a></li>
+        <li><a href="#/keycheck" data-view-link="keycheck">See keyOf and the intent recomputed</a></li>
+        <li><a href="#/build" data-view-link="build">Porting notes for each profile</a> (Advanced)</li>
+        <li><a href="#/wallet" data-view-link="wallet">Get a Lace wallet on Preview</a></li>
+      </ol>
+    </article>
+  </div>
+
+  <h2 id="lookup">Check a transaction</h2>
+  <div class="card card--lookup">
+    <p class="small">Paste a public transaction identifier from <code>runs.json</code> (33 bytes, starts with <code>00</code>) or an indexer transaction hash (32 bytes) from EVIDENCE. The page asks the public Midnight Preview indexer directly, using public values./p>
+    <form id="lookupForm" class="row" autocomplete="off">
+      <label for="lookupInput" class="field__label">Transaction identifier or hash</label>
+      <div class="input-group">
+        <input id="lookupInput" type="text" inputmode="text" spellcheck="false" placeholder="00… identifier or 64-character hash" aria-describedby="lookupHint lookupCount lookupGuard">
+        <button type="submit">Check</button>
+      </div>
+    </form>
+    <p class="field__hint" id="lookupHint">Press Enter or Check. Times show in IST with UTC alongside.</p>
+    <p class="field__count" id="lookupCount" aria-live="polite"></p>
+    <p class="field__guard" id="lookupGuard" role="alert" hidden><strong>That looks like a recovery phrase. Keep it private. This app doesn't need it.</strong> The box was cleared and nothing was sent.</p>
+    <p class="small examples">Examples:
+      <button type="button" class="linkish" data-example="0064fea128f190aa0a90b61a323eed3f1b8538604cf7a63eb881916bae0c2c1e3c">Mode 1 issue (identifier 0064fea1…)</button> ·
+      <button type="button" class="linkish" data-example="3a295c3d8a398e432a706bcb6aa805253c9280bb211734dfcaa88f1f9f15b5fb">Mode 1 register (hash 3a295c3d…)</button>
+    </p>
+    <div id="lookupResult" aria-live="polite"></div>
+  </div>
+
+  <h2>Live lock status</h2>
+  <div class="card">
+    <p class="small">Read live from the Preview indexer: the length of each reference contract's maintenance committee. <span class="term" data-term="c0">committee 0</span> means locked; <span class="term" data-term="c1">committee 1</span> means a maintainable reference contract.</p>
+    <div id="locks" aria-live="polite"><p class="small">Reading…</p></div>
+  </div>
+
+  <h2>Check the math</h2>
+  <div class="card">
+    <p class="small">Your browser recomputes the published vectors right now. <a href="#/keycheck" data-view-link="keycheck">See inputs and values</a>.</p>
+    <div id="keySummary"></div>
+  </div>
+
+  <h2>Five words</h2>
+  <div class="card words">
+    <p><span class="term" data-term="hash">Hash</span> · <span class="term" data-term="block">Block</span> · <span class="term" data-term="dust">Dust / tDUST</span> · <span class="term" data-term="c0">committee 0</span> · <span class="term" data-term="c1">committee 1</span></p>
+    <p class="small">Hover or tap a word for a one-sentence explanation.</p>
+  </div>
+</section>
+
+<section id="v-guide" class="view hidden">
+  <div class="guide-tools">
+    <label for="search" class="sr">Search the guide</label>
+    <input id="search" type="search" placeholder="Search the guide (for example: keyOf, faucet, committee)">
+    <div id="searchResults" aria-live="polite"></div>
+  </div>
+  <article id="guide" class="prose">
+<h1 id="q-vitrn-guide-book">Q-VITRN Guide Book</h1>
+<p><strong>The post-quantum hybrid token and asset standard on Midnight: from a new wallet to building your own asset</strong></p>
+<p>By Bikram Biswas · Edition of 13 December 2026 · Reference implementation: <a href="https://github.com/BikramBiswas786/qvitrn-mode1" target="_blank" rel="noopener noreferrer">BikramBiswas786/qvitrn-mode1</a> at commit <code>8886b51</code> · Proposal: <a href="https://github.com/midnightntwrk/midnight-improvement-proposals/pull/462" target="_blank" rel="noopener noreferrer">MIP #462</a></p>
+<hr>
+<h2 id="which-path-are-you">Which path are you?</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>You are…</th>
+<th>You want to…</th>
+<th>Start here</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Someone with a browser and no coding background</strong></td>
+<td>Understand what Q-VITRN is, see it live, check a transaction yourself, and learn what a wallet does</td>
+<td><a href="#part-i-the-browser-path">Part I: The browser path</a></td>
+<td>10 minutes (reading and verifying, no install)</td>
+</tr>
+<tr>
+<td><strong>A Midnight user or developer</strong></td>
+<td>Reproduce every published result, run your own wallet-to-transfer, then build your own token or asset on a Q-VITRN profile</td>
+<td><a href="#part-ii-the-midnight-path">Part II: The Midnight path</a></td>
+<td>2 minutes to verify, about an hour to a transfer of your own</td>
+</tr>
+<tr>
+<td><strong>A developer from another chain</strong> (EVM, Hedera, Starknet or elsewhere) who has never used Midnight or Compact</td>
+<td>Install everything from scratch, recompute <code>keyOf</code>, the intent and the evidence from your own stack, and bring the shield pattern to your ecosystem</td>
+<td><a href="#part-iii-the-cross-chain-path">Part III: The cross-chain path</a></td>
+<td>15 minutes to reproduce the vectors</td>
+</tr>
+</tbody></table></div>
+<p>Browser readers need only the plain-language part of <a href="#1-q-vitrn-in-plain-words">Section 1</a>. <a href="#2-why-it-matters-the-benefits">Section 2</a> and <a href="#3-how-it-works">Section 3</a> are optional for them. Developers should read Sections 1 to 3 before the rest: they take five minutes and give you the vocabulary for the rest of the book. The <a href="#roadmap">Roadmap</a> and the <a href="#reference">Reference</a> close the book.</p>
+<hr>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#1-q-vitrn-in-plain-words">Q-VITRN in plain words</a></li>
+<li><a href="#2-why-it-matters-the-benefits">Why it matters: the benefits</a></li>
+<li><a href="#3-how-it-works">How it works</a></li>
+<li><a href="#part-i-the-browser-path">Part I: The browser path</a></li>
+<li><a href="#part-ii-the-midnight-path">Part II: The Midnight path</a></li>
+<li><a href="#part-iii-the-cross-chain-path">Part III: The cross-chain path</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#roadmap">Roadmap</a></li>
+<li><a href="#reference">Reference</a></li>
+</ol>
+<hr>
+<h2 id="1-q-vitrn-in-plain-words">1. Q-VITRN in plain words</h2>
+<p>Q-VITRN is a <strong>post-quantum hybrid</strong> standard for tokens and digital assets on Midnight.</p>
+<p><strong>Plain-language picture.</strong> Think of a safe that needs your signature and a one-time code. The code changes every time you open the safe. A future quantum computer might learn to fake signatures, but it cannot guess the code. Your assets stay locked to you, as long as your one-time code stays secret.</p>
+<p>Every time an asset moves, its owner proves two things at the same moment:</p>
+<ol>
+<li><strong>&quot;I hold the account&#39;s normal digital signature key.&quot;</strong> This is an Ed25519 signature, the kind of signature used across the industry today.</li>
+<li><strong>&quot;I know the account&#39;s one-time secret code.&quot;</strong> This is a 32-byte secret whose Keccak-256 hash is stored on chain. The secret itself is never written anywhere public.</li>
+</ol>
+<p>The one-time secret code is checked every time an asset moves. In the reference designs (Mode 1, Mode 2 and Grade 2), the Ed25519 signature is checked at the same moment, and both must pass, or nothing moves. As part of the same move, the owner locks in a brand-new secret for next time. <strong>Each secret opens the account exactly once.</strong></p>
+<p><strong>Why two checks?</strong> A large enough quantum computer could, in principle, work out a signature key from its public key. That is what Shor&#39;s algorithm does to elliptic-curve signatures. It does not reverse a hash function. So even an attacker who could forge the signature still faces a hash lock that only the real owner can open, and that lock changes after every move.</p>
+<blockquote>
+<p><strong>Technical note.</strong> Each spend is proven with Midnight&#39;s Compact zero-knowledge proof, which is an elliptic-curve zk-SNARK, and the signature is classical Ed25519. The part that resists Shor&#39;s algorithm comes from the rotating Keccak-256 hash lock that the circuit enforces on every spend. The reference profiles (Mode 1, Mode 2 and Grade 2) verify the Ed25519 signature inside the same circuit as the hash lock. Section 2 and Part II, step II.5, list which profiles do this.</p>
+</blockquote>
+<hr>
+<h2 id="2-why-it-matters-the-benefits">2. Why it matters: the benefits</h2>
+<h3 id="for-people-who-hold-assets">For people who hold assets</h3>
+<ul>
+<li><strong>Protection that looks ahead.</strong> The hash lock guards every account against an attacker who has broken the signature scheme.</li>
+<li><strong>Every move is a fresh lock.</strong> Secrets rotate on each spend, so an old secret is useless to anyone who finds it later.</li>
+<li><strong>Nothing to take on trust.</strong> Every published transaction has a public receipt that anyone can look up in a browser.</li>
+</ul>
+<h3 id="for-builders">For builders</h3>
+<ul>
+<li><strong>One envelope, many assets.</strong> Fungible tokens, NFTs, NFT transfer authorization, semi-fungible lots with Expressed Terms records (SFT/ET), and governance all share the same hash-lock envelope: a one-time secret that rotates on every move. The hash is Keccak-256 in every profile except Mode 2, which uses SHA-256. Mode 1, Mode 2, Grade 2, hybrid-4s, hybrid-5, hybrid-6, hybrid-7, hybrid-7b and NFT-auth-1 also verify the Ed25519 signature inside the circuit, and so does hybrid-4, whose deploy is refused by design. Part II, step II.5, lists the hash and the signature check for each profile. Profiles share the same shape, so wallets and tools work across them.</li>
+<li><strong>The full intent is signed.</strong> All the fields of a move are bound into one digest: chain, contract, account, asset, token, previous state, recipient, data, operation, amount, nonce and next key. A signed spend can&#39;t be replayed on another contract, sent to a different recipient or reused later.</li>
+<li><strong>Ready-made, tested building blocks.</strong> There are Compact contracts that compile with Compact 0.37.0, a 118-test suite, a JavaScript integration library (<code>qvitrn-core</code>) with its own conformance suite, and a custody library that stores and seals each next secret before any proof is built.</li>
+<li><strong>A clean upgrade path.</strong> A new behavior gets a new profile id and a new contract. Deployed code is never silently edited, so integrations never break underneath you.</li>
+<li><strong>Safety gates built in.</strong> The tooling runs only on the intended network, uses only a local proof server, and checks a contract&#39;s maintenance lock before it issues anything.</li>
+</ul>
+<h3 id="for-ecosystems">For ecosystems</h3>
+<ul>
+<li><strong>Portable by design.</strong> <code>keyOf</code> and the intent digest are plain Keccak-256 over 32-byte words in Mode 1 and the other Keccak profiles. Mode 2 uses the same layout with SHA-256 (Part II, step II.5). Any chain with those hash functions, including every EVM chain natively, can recompute them byte for byte (Part III).</li>
+<li><strong>Additive.</strong> The shield sits on top of what a chain already does. It adds a hash lock next to the existing signature and doesn&#39;t replace anything.</li>
+<li><strong>Independently checkable.</strong> There are published vectors, two independent checkers (JavaScript and Python), a read-only reader for the live contracts, and an evidence checker that re-verifies 111 on-chain records against the public indexer.</li>
+</ul>
+<hr>
+<h2 id="3-how-it-works">3. How it works</h2>
+<h3 id="31-the-shield-envelope">3.1 The shield envelope</h3>
+<p>Each account on a Q-VITRN contract stores one <strong>commitment</strong>:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>keyOf = Keccak-256( domain ‖ contract ‖ account ‖ secret )      each field is 32 bytes</code></pre></div>
+<ul>
+<li><strong>domain</strong> is a profile-specific label, for example <code>qvitrn-hybrid-key3</code> for Mode 1, encoded as UTF-8 and right-padded with zero bytes to 32 bytes.</li>
+<li><strong>contract</strong> is the 32-byte contract address, so a commitment from one contract never opens another.</li>
+<li><strong>account</strong> is the 32-byte account id. In Mode 1 it is a name such as <code>account-a</code>, padded the same way.</li>
+<li><strong>secret</strong> is 32 random bytes that only the holder knows.</li>
+</ul>
+<p>A spend (Mode 1 circuit <code>spend</code> in <code>contracts/qvitrn-hybrid-3.compact</code>) does all of this in one Compact transition:</p>
+<ol>
+<li>It proves knowledge of <code>secret</code> such that <code>keyOf(...)</code> equals the stored commitment. The secret stays a private witness.</li>
+<li>It verifies an <strong>Ed25519 signature</strong> over the <strong>intent digest</strong>.</li>
+<li>It writes the <strong>next commitment</strong> <code>nextKey = keyOf(..., nextSecret)</code>. An empty next key, or one equal to the current commitment, is refused.</li>
+<li>It applies the asset change (issue, transfer and so on), checking for overflow.</li>
+</ol>
+<p>The asset moves and the key rotates, or nothing happens.</p>
+<h3 id="32-the-intent-digest">3.2 The intent digest</h3>
+<p>The Mode 1 intent is Keccak-256 over thirteen 32-byte words, starting with the profile tag:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Word</th>
+<th>Example (published vector, issue of 25)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>profile tag</td>
+<td><code>pad(&quot;qvitrn-hybrid-3&quot;)</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>chain</td>
+<td><code>pad(&quot;midnight-preview&quot;)</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>contract</td>
+<td><code>0x11…11</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>account</td>
+<td><code>pad(&quot;account-a&quot;)</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>asset</td>
+<td><code>pad(&quot;qvitrn&quot;)</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>token</td>
+<td><code>pad(&quot;fungible&quot;)</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>previous state</td>
+<td><code>pad(&quot;state-0&quot;)</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>recipient</td>
+<td>32 zero bytes (an issue has no recipient)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>data</td>
+<td>32 zero bytes</td>
+</tr>
+<tr>
+<td>10</td>
+<td>op</td>
+<td><code>pad(&quot;issue&quot;)</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>amount</td>
+<td><code>wordOf(25)</code> = Keccak-256 of the amount as 8 bytes, little-endian</td>
+</tr>
+<tr>
+<td>12</td>
+<td>nonce</td>
+<td><code>pad(&quot;nonce-0&quot;)</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>next key</td>
+<td>the next commitment (<code>0x22…22</code> in the vector)</td>
+</tr>
+</tbody></table></div>
+<p>Published results that anyone can reproduce:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Hex</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>keyOf(0x11…11, &quot;account-a&quot;, 0x07…07)</code></td>
+<td><code>c734ab741ad984e219cdc421591e4ac82c10d9f1133167a6c0ff99c56ca139f1</code></td>
+</tr>
+<tr>
+<td><code>wordOf(25)</code></td>
+<td><code>545bd83f11ea144bbad616cbd6b3b7bdc1bce29111f4d03e2c9b894750ed57ea</code></td>
+</tr>
+<tr>
+<td>intent, issue 25</td>
+<td><code>9f89be7b2ded2fa22c6a7d2891141a77315828f4b1d10e30c72fe40df445b72a</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="33-one-spend-step-by-step">3.3 One spend, step by step</h3>
+<div class="diagram"><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant H as Holder (desktop)
+    participant C as Custody store
+    participant P as Local proof server (127.0.0.1:6300)
+    participant M as Midnight contract
+    H-&gt;&gt;C: generate nextSecret, store with read-back, seal backup (AES-256-GCM)
+    C--&gt;&gt;H: stored and sealed: proof may start
+    H-&gt;&gt;H: build intent (13 words) and sign it with Ed25519
+    H-&gt;&gt;P: witnesses: current secret, next secret, signature
+    P--&gt;&gt;H: zero-knowledge proof
+    H-&gt;&gt;M: submit transaction (fee paid in Dust)
+    M-&gt;&gt;M: verify the zero-knowledge proof
+    Note over M: inside the circuit: keyOf(secret) equals the stored commitment, and (in the profiles that verify Ed25519 in circuit) the Ed25519 signature over the intent holds
+    M-&gt;&gt;M: store nextKey, apply asset change
+    H-&gt;&gt;M: read indexer: does the account now show keyOf(nextSecret)?
+    M--&gt;&gt;H: yes: the pending secret becomes current</pre></div>
+<p>The network verifies the zero-knowledge proof. The Keccak preimage check and the Ed25519 signature check (for the profiles that verify Ed25519 in the circuit) happen inside that circuit, and the circuit&#39;s checks are enforced when the proof is verified.</p>
+<p>The custody rule is <strong>store first</strong>. The next secret is written and sealed before any proof starts, so a crash never leaves an account without its next secret.</p>
+<h3 id="34-the-profile-family">3.4 The profile family</h3>
+<p>A <strong>profile</strong> is one contract design with its own domain strings, its own evidence set and its own claim. New behavior means a new profile, which keeps every deployed contract stable for the integrations that rely on it.</p>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    R[&quot;The Q-VITRN rule&lt;br/&gt;Keccak-256 preimage + Ed25519&lt;br/&gt;one circuit, rotating secret&quot;]
+    R --&gt; M1[&quot;Mode 1 · qvitrn-hybrid-3&lt;br/&gt;reference, live on Preview&quot;]
+    R --&gt; M2[&quot;Mode 2 · qvitrn-rev-3&lt;br/&gt;separate authorization domain&quot;]
+    R --&gt; G2[&quot;Grade 2 · qvitrn-grade2&lt;br/&gt;supply cap, two officers, locked&quot;]
+    R --&gt; H[&quot;hybrid-4s / hybrid-6&lt;br/&gt;account derived from secret&quot;]
+    R --&gt; T1[&quot;token-1&lt;br/&gt;versioned fungible with migration&quot;]
+    R --&gt; AS[&quot;Asset models&lt;br/&gt;fungible-1 · nft-1 · nft-auth-1 · sft-et-1&quot;]
+    R --&gt; GV[&quot;governance-1&lt;br/&gt;two-officer upgrade and lock&quot;]</pre></div>
+<h3 id="35-evidence">3.5 Evidence</h3>
+<p>Every published Preview transaction is listed in <code>evidence/runs.json</code> by its transaction identifier and rendered for people in <code>EVIDENCE.md</code>. The identifier (<code>tx</code> in <code>runs.json</code>) is 33 bytes. It is a different value from the transaction&#39;s indexer hash, which is what <code>EVIDENCE.md</code> shows and what an explorer searches for (Part III, section III.3). <code>npm run check-evidence</code> looks up every identifier on the public Midnight Preview indexer and prints its block, hash and circuit name. It then checks that no action on a listed contract is missing from the file. Today it prints:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>found 111, missing 0, other-contract 0, unlisted 0
+negative.json ok
+rehearsal.json ok</code></pre></div>
+<p>The evidence is the public indexer itself. You don&#39;t need access to anything private to check it.</p>
+<hr>
+<h2 id="part-i-the-browser-path">Part I: The browser path</h2>
+<p>For anyone with a web browser. You will see the live standard, check a real transaction yourself and learn what a wallet does, all by reading and verifying, with nothing to install.</p>
+<h3 id="before-you-start-five-words">Before you start: five words</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Word</th>
+<th>In plain words</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Hash</strong></td>
+<td>A short fingerprint of some data. The same data always gives the same fingerprint, and you can&#39;t work backwards from the fingerprint to the data. Q-VITRN&#39;s one-time secret is protected by a hash</td>
+</tr>
+<tr>
+<td><strong>Block</strong></td>
+<td>A numbered batch of transactions recorded on the blockchain. Each block has a number, such as 395563</td>
+</tr>
+<tr>
+<td><strong>Explorer</strong></td>
+<td>A public website where you look up any transaction or block by pasting its identifier. It&#39;s like tracking a parcel by its number</td>
+</tr>
+<tr>
+<td><strong>Wallet</strong></td>
+<td>Software that holds a public address (which you can share) and a private seed (which stays on your computer)</td>
+</tr>
+<tr>
+<td><strong>Test coins</strong></td>
+<td>Free coins on Midnight Preview, called tNIGHT, used to try things out</td>
+</tr>
+</tbody></table></div>
+<h3 id="i1-open-the-desk-2-minutes">I.1 Open the desk (2 minutes)</h3>
+<p>Open either address. Both hosted addresses serve the same desk page, which shows the three reference contracts (Mode 1, Mode 2 and Grade 2). The repo desk, started with <code>npm run desk</code> from the repository, also lists the newer profiles (hybrid-4s, hybrid-5 and hybrid-6):</p>
+<ul>
+<li><a href="https://qvitrn-mode1-desk.netlify.app" target="_blank" rel="noopener noreferrer">https://qvitrn-mode1-desk.netlify.app</a></li>
+<li><a href="https://qvitrn-standard.netlify.app" target="_blank" rel="noopener noreferrer">https://qvitrn-standard.netlify.app</a></li>
+</ul>
+<p>The desk has five tabs:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What you see</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Sample</strong></td>
+<td>The live Grade 2 asset: issued 1, cap 100, left 99, and four holders, checked against the contract&#39;s live state fingerprint</td>
+<td>It shows a capped asset read from the chain, not a mock-up</td>
+</tr>
+<tr>
+<td><strong>Hold</strong></td>
+<td>A sample holder account and how holding works. It reads no balance</td>
+<td>It shows what an account is. This is a developer tool that pairs with Part II</td>
+</tr>
+<tr>
+<td><strong>Audit</strong></td>
+<td>A built-in <code>keyOf</code> checker that recomputes the published vector <code>c734ab74…</code> and five refusals, plus the live lock status of Mode 1, Mode 2 and Grade 2</td>
+<td>It does the cryptography check in your browser. &quot;committee 1&quot; means Mode 1 and Mode 2 are the maintainable reference contracts. &quot;committee 0&quot; on Grade 2 means it&#39;s permanently locked, so no one can change its rules (hybrid-6 is locked the same way)</td>
+</tr>
+<tr>
+<td><strong>Prove</strong></td>
+<td>How a local proof server is started, and the &quot;before every send&quot; checklist</td>
+<td>It shows how proving stays on your own machine. This is a developer tool that pairs with Part II</td>
+</tr>
+<tr>
+<td><strong>Spec</strong></td>
+<td>The lock in plain words, the three contract addresses, and a link to MIP #462</td>
+<td>It&#39;s the one-page summary</td>
+</tr>
+</tbody></table></div>
+<p>For reading and verifying, the <strong>Sample</strong>, <strong>Audit</strong> and <strong>Spec</strong> tabs are all you need. The <strong>Hold</strong> and <strong>Prove</strong> tabs are developer tools that go with Part II. On <strong>Prove</strong>, a red &quot;Not answering&quot; simply means no local proof server is running on this computer, which is normal when you&#39;re just looking around.</p>
+<p>The desk is a view-and-verify page. It holds no secret and stores nothing in your browser. Sending is done with the sender in Part II, step II.4, which keeps your secrets on your own computer.</p>
+<h3 id="i2-look-up-a-real-transaction-yourself-3-minutes">I.2 Look up a real transaction yourself (3 minutes)</h3>
+<p>This step turns &quot;trust us&quot; into &quot;check it yourself.&quot;</p>
+<ol>
+<li>Open the evidence page: <a href="https://github.com/BikramBiswas786/qvitrn-mode1/blob/main/EVIDENCE.md" target="_blank" rel="noopener noreferrer">https://github.com/BikramBiswas786/qvitrn-mode1/blob/main/EVIDENCE.md</a>. Every row lists a step, a block number and an <strong>indexer transaction hash</strong>.</li>
+<li>Pick a row. Here is one to start with, a <code>register</code> call on the Mode 1 contract:<ul>
+<li>Transaction hash: <code>3a295c3d8a398e432a706bcb6aa805253c9280bb211734dfcaa88f1f9f15b5fb</code></li>
+<li>Block: <code>395563</code></li>
+<li>Contract: <code>f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c</code></li>
+<li>Circuit: <code>register</code></li>
+</ul>
+</li>
+<li>Open a Midnight Preview block explorer. Midnight&#39;s documentation lists them on its <a href="https://docs.midnight.network/guides/networks-and-environments" target="_blank" rel="noopener noreferrer">Networks and environments</a> page. Midnight Explorer for Preview is at <a href="https://preview.midnightexplorer.com" target="_blank" rel="noopener noreferrer">https://preview.midnightexplorer.com</a>.</li>
+<li>Paste the hash into the search box. A dropdown appears under the search box with a result such as &quot;0x3a29…b5fb · Transaction · Regular · Block #395563&quot;. <strong>Click that result.</strong></li>
+<li>The transaction page opens. Check that the block is <code>395563</code>. The word <code>register</code> appears under <strong>Contract Actions</strong>.</li>
+</ol>
+<p><strong>Two things look slightly different on the explorer:</strong></p>
+<ul>
+<li>The explorer puts <strong>0x</strong> in front of the hash, so <code>3a295c3d…15b5fb</code> shows as <code>0x3a295c…15b5fb</code>. It&#39;s the same transaction.</li>
+<li>The explorer shows times in <strong>UTC</strong>, while EVIDENCE.md uses <strong>IST</strong>. This transaction is at 19:43 IST in EVIDENCE.md and shows as <strong>Dec 4, 2026, 2:13 PM UTC</strong> on the explorer. IST is 5 hours 30 minutes ahead of UTC.</li>
+</ul>
+<p><strong>Fallback: check it without the explorer.</strong> If the explorer page doesn&#39;t load (for example, it asks you to wait before trying again), a developer can ask the public Midnight Preview indexer directly from a terminal. This returns the same hash, block, contract and circuit name:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">curl -s https://indexer.preview.midnight.network/api/v4/graphql \
+  -H 'content-type: application/json' \
+  -d '{&quot;query&quot;:&quot;query($h: HexEncoded!){ transactions(offset:{hash:$h}){ hash block{height} contractActions{ __typename address ... on ContractCall{ entryPoint } } } }&quot;,&quot;variables&quot;:{&quot;h&quot;:&quot;3a295c3d8a398e432a706bcb6aa805253c9280bb211734dfcaa88f1f9f15b5fb&quot;}}'</code></pre></div>
+<p>Observed:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-json">{&quot;data&quot;:{&quot;transactions&quot;:[{&quot;hash&quot;:&quot;3a295c3d8a398e432a706bcb6aa805253c9280bb211734dfcaa88f1f9f15b5fb&quot;,
+  &quot;contractActions&quot;:[{&quot;__typename&quot;:&quot;ContractCall&quot;,
+  &quot;address&quot;:&quot;f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c&quot;,&quot;entryPoint&quot;:&quot;register&quot;}],
+  &quot;block&quot;:{&quot;height&quot;:395563}}]}}</code></pre></div>
+<p>Part III, section III.3, shows more indexer lookups.</p>
+<p><strong>What you just proved:</strong> the transaction is on the public Midnight Preview chain, at the block the evidence says, calling the contract the evidence names. You can repeat this for any row.</p>
+<h3 id="i3-what-a-wallet-does-and-how-a-developer-sets-one-up-with-you">I.3 What a wallet does, and how a developer sets one up with you</h3>
+<p>This section explains what a wallet does. Setting one up and sending with it is something a developer does, or does with you, following Part II. To read and verify, you don&#39;t need a wallet at all. Here is what each piece does, in plain words:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Plain words</th>
+<th>What it&#39;s for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Fee wallet</strong></td>
+<td>Your Midnight wallet. It has a public address that starts with <code>mn_addr_preview1…</code> and a private seed that never leaves your computer</td>
+<td>It pays the network fees</td>
+</tr>
+<tr>
+<td><strong>tNIGHT</strong></td>
+<td>Free test coins for the Midnight Preview network</td>
+<td>Held in the fee wallet, they generate Dust</td>
+</tr>
+<tr>
+<td><strong>Dust</strong> (shown as tDUST on Preview)</td>
+<td>The fuel Midnight uses to pay fees. Your wallet&#39;s NIGHT generates it automatically after a one-time registration</td>
+<td>Every transaction spends a little Dust</td>
+</tr>
+<tr>
+<td><strong>Faucet</strong></td>
+<td>A website that gives out free test coins: <a href="https://faucet.preview.midnight.network/" target="_blank" rel="noopener noreferrer">https://faucet.preview.midnight.network/</a></td>
+<td>It&#39;s how you get started without spending anything</td>
+</tr>
+<tr>
+<td><strong>Q-VITRN account</strong></td>
+<td>An entry inside a Q-VITRN contract, protected by your signature key plus the rotating one-time secret</td>
+<td>This is where your tokens live, behind the shield</td>
+</tr>
+<tr>
+<td><strong>Custody store</strong></td>
+<td>A protected file on the computer that runs the sender, plus an encrypted backup sealed with a passphrase</td>
+<td>It keeps your next secret safe before every move</td>
+</tr>
+</tbody></table></div>
+<p><strong>What a developer does, in plain words:</strong></p>
+<ol>
+<li><strong>Create the wallet.</strong> A developer-friendly command (<code>npm run tester:init</code>, Part II) makes a fresh wallet and two Q-VITRN accounts. It shows you only the public address. The secret seed goes into a private file on your computer.</li>
+<li><strong>Get test coins.</strong> Open the faucet in your browser, paste the public <code>mn_addr_preview1…</code> address (not a shielded or Dust address), solve the captcha and submit. Each request sends 5,000 tNIGHT, which usually arrives within a couple of minutes. If you already use a Midnight wallet such as Lace set to Preview, you can send tNIGHT from it instead. You never need to export its seed.</li>
+<li><strong>Let the wallet make fuel.</strong> The run registers your coins for Dust and waits until there is enough to pay fees.</li>
+<li><strong>Create, receive and send.</strong> The run creates your own token contract, locks it so its rules can never be changed, issues 100 tokens and sends 40 to the second account. Every move uses the signature plus a fresh one-time secret.</li>
+<li><strong>Get your receipts.</strong> It writes one evidence file with every transaction id and block, which anyone can check exactly as you did in I.2.</li>
+</ol>
+<p>A Midnight wallet such as Lace can hold the <strong>fee wallet</strong>: it keeps the tNIGHT and the tDUST that pay fees, and it can send tNIGHT to the fee-wallet address. Q-VITRN balances live as accounts inside the Q-VITRN contract. A holder&#39;s own Mode 1 or Mode 2 balance comes from <code>npm run read-preview</code>. On the desk, the Sample tab shows balances only for the four Grade 2 sample holders, and the Hold tab reads no balance.</p>
+<p>A developer follows these steps with Part II, step II.4, which is a handful of commands. At the end, you can check every receipt together, exactly as in I.2.</p>
+<hr>
+<h2 id="part-ii-the-midnight-path">Part II: The Midnight path</h2>
+<p>For Midnight users and developers. Each step says what to run, what you should see and why it matters. The commands are npm scripts from <code>package.json</code> or steps from <code>SETUP.md</code> in the reference repository. Outputs marked <strong>observed</strong> were produced on 13 December 2026 at <code>8886b51</code>. Outputs marked <strong>expected</strong> come from <code>SETUP.md</code>.</p>
+<h3 id="ii1-prerequisites">II.1 Prerequisites</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Version</th>
+<th>Used for</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>git</td>
+<td>any</td>
+<td>clone</td>
+<td><code>git --version</code></td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td>22.6 or newer</td>
+<td>everything</td>
+<td><code>node --version</code></td>
+</tr>
+<tr>
+<td>Python 3 + <code>venv</code></td>
+<td>3.x</td>
+<td>second, independent <code>keyOf</code> checker</td>
+<td><code>python3 --version</code></td>
+</tr>
+<tr>
+<td>Compact compiler</td>
+<td>0.37.0</td>
+<td>compiling profiles (II.3) and the transfer run (II.4)</td>
+<td><code>compact compile --version</code></td>
+</tr>
+<tr>
+<td><code>xz</code> (<code>xz-utils</code> on Debian/Ubuntu)</td>
+<td>any</td>
+<td>the Compact installer unpacks a <code>.tar.xz</code></td>
+<td><code>xz --version</code></td>
+</tr>
+<tr>
+<td>Docker</td>
+<td>any</td>
+<td>the local proof server for II.4</td>
+<td><code>docker --version</code></td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>2 GB for II.1 to II.3; 8 GB or more, plus swap, for II.4</td>
+<td>the spend proof</td>
+<td><code>free -g</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="ii2-reproduce-the-standard-in-two-minutes-sends-nothing">II.2 Reproduce the standard in two minutes (sends nothing)</h3>
+<p><strong>Why:</strong> you confirm the cryptography, the live chain state and every published transaction yourself.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">git clone https://github.com/BikramBiswas786/qvitrn-mode1.git &amp;&amp; cd qvitrn-mode1
+git checkout 8886b51
+npm ci
+python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -r checker/requirements.txt</code></pre></div>
+<p>The <code>git checkout 8886b51</code> line pins the commit this guide was written from. Every line marked <strong>Observed</strong> in this guide refers to commit <code>8886b51</code>.</p>
+<p>Observed: <code>npm ci</code> added 178 packages in about 4 s, and the venv and <code>pip</code> took under 3 s. The whole install takes about 9 s on a typical fresh install.</p>
+<p><strong>1. The test suite</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm test</code></pre></div>
+<p>Observed with Compact 0.37.0 and <code>pycryptodome</code> installed (11 s):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>npm test totals
+  first half: 52 tests, 52 pass, 0 fail, 0 skipped (exit 0)
+  second half: 66 tests, 66 pass, 0 fail, 0 skipped (exit 0)
+  total: 118 tests, 118 pass, 0 fail, 0 skipped</code></pre></div>
+<p>Without the Compact compiler, 4 tests are listed as skipped (114 pass). Without <code>pycryptodome</code>, 1 more is skipped (113 pass). Each skipped test is printed with its reason. To run the circuit tests strictly, run <code>npm run test:circuits</code> (observed: 56 tests, 56 pass, 3–6 s, once the compiled <code>managed/</code> output exists). On a fresh clone, <code>managed/</code> starts empty, and the initial run can report one or two failures (<code>sft-et-1-vectors</code>, <code>step5-replay</code>); run it once more and it gives 56/56. See Troubleshooting.</p>
+<p><strong>2. The keyOf vector and the security refusals</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run keyof</code></pre></div>
+<p>Observed:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>ok c734ab741ad984e219cdc421591e4ac82c10d9f1133167a6c0ff99c56ca139f1
+ok wordOf(25) 545bd83f11ea144bbad616cbd6b3b7bdc1bce29111f4d03e2c9b894750ed57ea
+ok intent issue 25 9f89be7b2ded2fa22c6a7d2891141a77315828f4b1d10e30c72fe40df445b72a
+refused empty next key
+refused reused commitment
+refused cross-contract commitment
+refused Grade 2 domain
+refused other account</code></pre></div>
+<p>The five refusals are the rules of the standard at work. A next key can&#39;t be empty, a commitment can&#39;t be reused, and a commitment can&#39;t be carried to another contract, another profile&#39;s domain or another account.</p>
+<p>The independent Python checker gives the same result:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">python checker/check-keyof.py</code></pre></div>
+<p><strong>3. The live contracts</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run read-preview</code></pre></div>
+<p>Observed (about 3 s, abridged):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>mode1 f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c
+  maintenance committee length 1 (threshold 1, counter 1)
+  minter account-a
+  account account-a balance 18 …
+  account account-user balance 7 …
+  account user balance 0 …
+mode2 7e676d25a54e02e9a2861e6ac010c50296412ee557c4ddf1142714527e6133d2
+  maintenance committee length 1 (threshold 1, counter 1)
+  account account-a balance 17 …
+  account account-user balance 8 …
+grade2 8d15ef411a2824bb37010c69198bb32af60508b92dfc635edd182ef80faf8a0a
+  maintenance committee length 0 (threshold 1, counter 1)</code></pre></div>
+<p>Committee length 0 on Grade 2 means the contract is <strong>locked</strong>: no key can ever replace its verifier keys, so its rules are fixed for good. Balances and commitments change whenever someone spends on Preview.</p>
+<p><strong>4. Every published transaction</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run check-evidence</code></pre></div>
+<p>Observed (about a minute): one <code>ok … | block … | hash …</code> line per transaction, ending with:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>found 111, missing 0, other-contract 0, unlisted 0
+negative.json ok
+rehearsal.json ok</code></pre></div>
+<p><strong>5. A safety gate you can learn from</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run hybrid4:deploy-gate</code></pre></div>
+<p>Observed: it prints <code>hybrid-4 deploy: REFUSED</code> with the technical reason and exits with code 2, by design. The draft hybrid-4 profile can&#39;t bind its public key to its account id in Compact 0.37.0, so the repository blocks it from ever being deployed. This is the pattern to copy: a profile that can&#39;t prove its claim never ships.</p>
+<h3 id="ii3-install-compact-and-compile-the-profiles-about-5-minutes">II.3 Install Compact and compile the profiles (about 5 minutes)</h3>
+<p><strong>Why:</strong> compiling is how you get the contract templates you will build on.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">curl --proto '=https' --tlsv1.2 -LsSf https://github.com/midnightntwrk/compact/releases/latest/download/compact-installer.sh | sh
+export PATH=&quot;$HOME/.local/bin:$PATH&quot;
+compact update 0.37.0
+compact compile --version        # expected: 0.37.0 (60d8bf030 2026-12-01)</code></pre></div>
+<p>Compile each profile without proving keys. Each takes about 1 s and prints nothing when it succeeds:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run compile:mode1        # contracts/qvitrn-hybrid-3.compact     -&gt; managed/mode1
+npm run compile:mode2        # contracts/qvitrn-rev-3.compact        -&gt; managed/mode2
+npm run compile:grade2       # contracts/qvitrn-grade2.compact       -&gt; managed/grade2
+npm run compile:token1       # contracts/qvitrn-token-1.compact      -&gt; managed/token1
+npm run compile:fungible1    # contracts/qvitrn-fungible-1.compact   -&gt; managed/fungible1
+npm run compile:nft1         # contracts/qvitrn-nft-1.compact        -&gt; managed/nft1
+npm run compile:nftauth1     # contracts/qvitrn-nft-auth-1.compact   -&gt; managed/nftauth1
+npm run compile:sftet1       # contracts/qvitrn-sft-et-1.compact     -&gt; managed/sftet1
+npm run compile:governance1  # contracts/qvitrn-governance-1.compact -&gt; managed/gov1
+npm run compile:hybrid4s     # contracts/qvitrn-hybrid-4s.compact    -&gt; managed/hybrid4s
+npm run compile:hybrid4      # source compiles; the deploy gate keeps it off chain</code></pre></div>
+<p>Observed: the 11 core compiles above all exit 0. <code>package.json</code> has 15 <code>compile:*</code> scripts that use <code>--skip-zk</code>; the other four also compile and exit 0:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run compile:hybrid5      # exit 0  -&gt; managed/hybrid5
+npm run compile:hybrid6      # exit 0  -&gt; managed/hybrid6
+npm run compile:hybrid7      # exit 0  -&gt; managed/hybrid7
+npm run compile:approval7    # exit 0  -&gt; managed/approval7</code></pre></div>
+<p><strong>hybrid-7b</strong> (<code>contracts/qvitrn-hybrid-7b.compact</code>, listed with hybrid-7 in <code>docs/PROFILE-MATRIX.md</code>) has no npm script. Compile it directly (observed: exit 0):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">compact compile --skip-zk contracts/qvitrn-hybrid-7b.compact managed/hybrid7b</code></pre></div>
+<p><code>managed/&lt;name&gt;/contract/index.js</code> is the generated contract module.</p>
+<p>To compile the Mode 1 proving keys, which the transfer run needs:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run compile:mode1:keys
+ls -l managed/mode1/keys</code></pre></div>
+<p>Expected: 2–3 minutes. <code>spend.prover</code> is about 529 MiB (553,678,623 bytes) and <code>register.prover</code> is about 264 MiB (276,840,654 bytes). If you compile with keys, you can byte-compare your Mode 1 verifier keys with the deployed contract:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run check-verifier-keys -- mode1
+# expected: MATCH register (3225 bytes deployed, 3225 local)
+#           MATCH spend (3225 bytes deployed, 3225 local)</code></pre></div>
+<p>This shows that the live contract is exactly the source you just compiled.</p>
+<h3 id="ii4-from-wallet-to-a-transfer-of-your-own-about-30-to-90-minutes-mostly-waiting"><span id="ii4-wallet-to-first-transfer-about-30-to-90-minutes-mostly-waiting"></span>II.4 From wallet to a transfer of your own (about 30 to 90 minutes, mostly waiting)</h3>
+<p><strong>Why:</strong> you run the whole life of a Q-VITRN asset yourself. You create a wallet, deploy your own contract, lock it, register accounts, issue and transfer, and walk away with public receipts.</p>
+<p>This step deploys <strong>your own</strong> Mode 1 contract from the same <code>contracts/qvitrn-hybrid-3.compact</code> source. It never touches the reference contracts.</p>
+<p><strong>1. Make a private folder and a passphrase.</strong> The passphrase seals your encrypted backups (PBKDF2-SHA-256 + AES-256-GCM). Keep it safe, because nobody can reset it.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">mkdir -p ~/.qvitrn &amp;&amp; chmod 700 ~/.qvitrn
+(umask 077 &amp;&amp; head -c 24 /dev/urandom | base64 &gt; ~/.qvitrn/pass.txt) &amp;&amp; chmod 600 ~/.qvitrn/pass.txt</code></pre></div>
+<p><strong>2. Build the proving keys and start the proof server.</strong> The proof server sees your secrets, so it runs on your own machine and is bound to 127.0.0.1. If you already built the keys in II.3, skip the compile command.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run compile:mode1:keys
+docker run -d --name proof-server -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2
+npm run proof-server:check        # expected: PASS proof server 9.0.2 at http://127.0.0.1:6300</code></pre></div>
+<p>Start Docker and the proof server before running the check. With no proof server listening, <code>proof-server:check</code> keeps retrying for about 90 seconds before it prints its FAIL line.</p>
+<p><strong>3. Create the wallet and accounts.</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run tester:init</code></pre></div>
+<p>Expected (from <code>SETUP.md</code>; your address and stamp differ):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>fee wallet file: /home/you/.qvitrn/wallet.json (created, mode 0600)
+fee wallet Preview address: mn_addr_preview1…
+Fund it with tNIGHT at https://faucet.preview.midnight.network/ (paste that address), or send tNIGHT to it from any
+Preview wallet you already have (Lace set to Preview works; you do not need to export its seed).
+tester file: /home/you/.qvitrn/tester.json: accounts holder-&lt;stamp&gt;, recipient-&lt;stamp&gt;
+Next: npm run tester:run   (stops with the address again if the fee wallet has no tNIGHT yet; otherwise registers it for Dust and runs)</code></pre></div>
+<p>The command makes no network call. It creates one fee wallet and two Mode 1 accounts, <code>holder-…</code> (the issuer) and <code>recipient-…</code>, each with a name and an Ed25519 key. Both files have mode 0600, are never printed and are never overwritten, and only the public address is shown.</p>
+<p><strong>4. Fund the wallet.</strong> Paste the <code>mn_addr_preview1…</code> address into <a href="https://faucet.preview.midnight.network/" target="_blank" rel="noopener noreferrer">https://faucet.preview.midnight.network/</a>. Each request sends 5,000 tNIGHT, 50 times the run&#39;s 100 tNIGHT minimum. Keep the whole amount in the fee wallet, because Dust is generated from the NIGHT it holds.</p>
+<p><strong>5. Run it.</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">QVITRN_PASSPHRASE_FILE=~/.qvitrn/pass.txt npm run tester:run</code></pre></div>
+<p>What the run does, in order (<code>scripts/tester/tester-run.mjs</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Guards</td>
+<td>Checks the network is <code>preview</code>, the proof server is <code>9.0.2</code> on 127.0.0.1, there is enough memory, and the tester file exists</td>
+<td>Nothing is sent unless the setup is right</td>
+</tr>
+<tr>
+<td>Dust</td>
+<td>Registers the fee wallet&#39;s own NIGHT for Dust and waits for 1 Dust</td>
+<td>Fees on Midnight are paid in Dust</td>
+</tr>
+<tr>
+<td>Deploy</td>
+<td>Deploys a fresh Mode 1 contract with <code>holder</code> as the only issuer</td>
+<td>It&#39;s your contract, separate from the reference ones</td>
+</tr>
+<tr>
+<td>Seal and lock</td>
+<td>Seals the deploy key in an encrypted backup, reads it back, then replaces the maintenance committee with an empty one and confirms length 0 on the indexer</td>
+<td>Your contract&#39;s rules become permanent before any token exists</td>
+</tr>
+<tr>
+<td>Register</td>
+<td>Registers <code>holder</code> and <code>recipient</code>. Each opening secret is stored and sealed before its proof starts</td>
+<td>Store-first custody</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td><code>holder</code> issues 100 tokens, which is allowed only once the lock is confirmed</td>
+<td>No asset exists on an unlocked contract</td>
+</tr>
+<tr>
+<td>Transfer</td>
+<td><code>holder</code> sends 40 to <code>recipient</code>, with the next secret stored and sealed before the proof</td>
+<td>The shield in action</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td>Writes one record to <code>evidence/runs-YYYY-MM-DD.json</code></td>
+<td>Your public receipts</td>
+</tr>
+</tbody></table></div>
+<p>Expected layout (from <code>SETUP.md</code>; ids, blocks and amounts differ):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>… preview ok; proof server 9.0.2 on http://127.0.0.1:6300; 16.0 GB RAM+swap
+… fee wallet mn_addr_preview1…: NIGHT 5000000000, Dust 0
+… dust-register fee-wallet tx 00… block … hash …
+… deploy holder-&lt;stamp&gt; tx 00… block … hash …
+… deploy key sealed for &lt;8 hex&gt;… (read back and decrypted)
+… lock-authority fee-wallet tx 00… block … hash …
+… authority locked: maintenance committee length 0 on &lt;8 hex&gt;…
+… register holder-&lt;stamp&gt; tx 00… block … hash …
+… register recipient-&lt;stamp&gt; tx 00… block … hash …
+… issue holder-&lt;stamp&gt; tx 00… block … hash …
+… transfer holder-&lt;stamp&gt; tx 00… block … hash …
+… DONE contract &lt;64 hex&gt;; evidence evidence/runs-YYYY-MM-DD.json. Verify: npm run check-evidence</code></pre></div>
+<p>Waits: up to 60 minutes for Dust (usually much less once the registration lands), up to 15 minutes for the deploy, and up to 10 minutes for each register or spend to show on the indexer. A re-run continues where the previous one stopped. It never deploys a second contract and never replaces a pending secret.</p>
+<p><strong>6. Check your receipts.</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run check-evidence</code></pre></div>
+<p>Expected for your file: <code>tester file runs-YYYY-MM-DD.json: N tx found, 0 problem(s)</code>, then one <code>ok … | block … | hash …</code> line per transaction.</p>
+<p><strong>7. Keep going with single calls</strong> (the fee wallet pays):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run spend -- register --account holder-…
+npm run spend -- issue --account holder-… --amount 5
+npm run spend -- transfer --account holder-… --to recipient-… --amount 1</code></pre></div>
+<p><strong>8. Restore on another machine.</strong> Your sealed backups and your passphrase are enough:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">QVITRN_PASSPHRASE_FILE=~/.qvitrn/pass.txt npm run custody:restore -- --from &lt;folder with the sealed files&gt; --contract &lt;your contract address&gt;</code></pre></div>
+<p>If a run stopped after the deploy but before the lock, <code>npm run tester:lock -- --contract &lt;address&gt;</code> completes the lock from the sealed deploy key with the same passphrase.</p>
+<p><strong>Prefer a hosted runner?</strong> <code>.github/workflows/tester-run.yml</code> runs the same single-wallet flow on GitHub Actions (manual dispatch: type <code>preview</code> to confirm). It starts the proof server, adds swap and compiles the keys for you. It reads three repository secrets: <code>QVITRN_WALLET_SEED</code>, <code>QVITRN_TESTER_JSON</code> and <code>QVITRN_PASSPHRASE</code>.</p>
+<h3 id="ii5-build-your-own-token-or-asset-on-the-standard">II.5 Build your own token or asset on the standard</h3>
+<p><strong>Step 1: Read the rule.</strong> <code>docs/STANDARD.md</code> defines what conforms. <code>docs/ENFORCES.md</code> lists exactly what each circuit enforces. <code>docs/ASSET-ENVELOPE.md</code> defines the fields every new profile&#39;s authorization binds.</p>
+<p><strong>Step 2: Pick your starting profile.</strong></p>
+<p><strong>Name map:</strong> the desk is the review web page. Mode 1 = <code>qvitrn-hybrid-3</code>. Mode 2 = <code>qvitrn-rev-3</code>. Grade 2 = <code>qvitrn-grade2</code>. hybrid-4s and hybrid-6 = profiles whose account id is derived from the initial secret. The shield envelope is the rotating hash lock plus the intent. Store-first means the next secret is saved and sealed before any proof is built. Committee length 0 means the contract is locked, so its rules can&#39;t be changed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Contract file</th>
+<th>Circuits</th>
+<th>Start here when you want…</th>
+<th>Hash</th>
+<th>Ed25519 checked in circuit</th>
+<th>On Preview</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Mode 1</strong></td>
+<td><code>qvitrn-hybrid-3.compact</code></td>
+<td><code>register</code>, <code>spend</code></td>
+<td>the reference envelope: the contract handles fungible (issue, transfer), NFT (nft-mint, nft-move), SFT (sft-mint, sft-move) and data (data-set, data-move) moves under named accounts. The II.4 tester run exercises the fungible moves</td>
+<td>Keccak-256</td>
+<td>yes</td>
+<td><code>f125cd8d…</code>, plus any instance you deploy with II.4</td>
+</tr>
+<tr>
+<td><strong>Mode 2</strong></td>
+<td><code>qvitrn-rev-3.compact</code></td>
+<td><code>register</code>, <code>spend</code></td>
+<td>the same families under a separate authorization domain: Mode 2 hashes with Compact <code>persistentHash</code>, which is SHA-256, and the domain <code>qvitrn-rev-key3</code></td>
+<td>SHA-256 (<code>persistentHash</code>)</td>
+<td>yes</td>
+<td><code>7e676d25…</code></td>
+</tr>
+<tr>
+<td><strong>Grade 2</strong></td>
+<td><code>qvitrn-grade2.compact</code></td>
+<td><code>register</code>, <code>allow</code>, <code>mint</code>, <code>spend</code></td>
+<td>a capped-supply asset whose mint needs two officer openings and two Ed25519 signatures, with permanently locked rules</td>
+<td>Keccak-256</td>
+<td>yes</td>
+<td><code>8d15ef41…</code> (locked)</td>
+</tr>
+<tr>
+<td><strong>token-1</strong></td>
+<td><code>qvitrn-token-1.compact</code></td>
+<td><code>register</code>, <code>issue</code>, <code>transfer</code>, <code>burn</code>, <code>authorizeMigration</code></td>
+<td>a versioned fungible token. The profile id and version are bound at deploy, downgrades are refused, and migration has its own authorization</td>
+<td>Keccak-256</td>
+<td>hash lock; the verifier word is <code>ed25519</code></td>
+<td>compiles; spec in <code>docs/qvitrn-token-1.md</code></td>
+</tr>
+<tr>
+<td><strong>fungible-1</strong></td>
+<td><code>qvitrn-fungible-1.compact</code></td>
+<td><code>register</code>, <code>issue</code>, <code>transfer</code>, <code>burn</code></td>
+<td>a minimal fungible model</td>
+<td>Keccak-256</td>
+<td>hash lock</td>
+<td>compiles; vectors</td>
+</tr>
+<tr>
+<td><strong>nft-1</strong></td>
+<td><code>qvitrn-nft-1.compact</code></td>
+<td><code>register</code>, <code>createCollection</code>, <code>mint</code>, <code>freeze</code>, <code>transfer</code></td>
+<td>NFT collections with per-token keys and receipts</td>
+<td>Keccak-256</td>
+<td>hash lock; the verifier word is <code>ed25519</code></td>
+<td>compiles; vectors</td>
+</tr>
+<tr>
+<td><strong>nft-auth-1</strong></td>
+<td><code>qvitrn-nft-auth-1.compact</code></td>
+<td><code>register</code>, <code>grant</code>, <code>attach</code>, <code>detach</code></td>
+<td>transfer authorization attached to NFTs</td>
+<td>Keccak-256</td>
+<td>yes</td>
+<td>compiles; vectors</td>
+</tr>
+<tr>
+<td><strong>sft-et-1</strong></td>
+<td><code>qvitrn-sft-et-1.compact</code></td>
+<td><code>register</code>, <code>mintLot</code>, <code>transferLot</code>, <code>closeLot</code>, <code>registerType</code>, <code>putRecord</code>, <code>retireRecord</code>, <code>moveRecord</code></td>
+<td>semi-fungible lots plus Expressed Terms records: schema-versioned, controller-owned, <code>no-deletion</code> retention, with lifecycle <code>unregistered → active → retired</code></td>
+<td>Keccak-256</td>
+<td>hash lock; the verifier word is <code>ed25519</code></td>
+<td>compiles; vectors</td>
+</tr>
+<tr>
+<td><strong>governance-1</strong></td>
+<td><code>qvitrn-governance-1.compact</code></td>
+<td><code>enroll</code>, <code>upgrade</code>, <code>lock</code></td>
+<td>two-officer profile upgrades and a committee lock</td>
+<td>Keccak-256</td>
+<td>hash lock</td>
+<td>compiles; vectors</td>
+</tr>
+<tr>
+<td><strong>hybrid-4s</strong></td>
+<td><code>qvitrn-hybrid-4s.compact</code></td>
+<td><code>register</code>, <code>spend</code></td>
+<td>accounts derived from the initial secret (<code>account = keccak(…accountSeed(secret0))</code>), with no stored names and the scheme word <code>ed25519</code> on the account</td>
+<td>Keccak-256</td>
+<td>yes</td>
+<td><code>ca9d320d…</code>, <code>36b1f29b…</code></td>
+</tr>
+</tbody></table></div>
+<p>The same account-from-secret line continues in <strong>hybrid-6</strong> (<code>qvitrn-hybrid-6.compact</code>, <code>npm run compile:hybrid6</code>), which <code>qvitrn-core</code> marks <code>active</code>. It is deployed and locked at <code>58cd0ce8…</code>. It uses Keccak-256 and verifies Ed25519 in the circuit.</p>
+<p><strong>How to read the signature column.</strong> &quot;yes&quot; means the circuit itself calls <code>ed25519Verify</code>. The other asset profiles (token-1, fungible-1, nft-1, sft-et-1 and governance-1) authorize each move with the rotating Keccak hash lock. token-1, nft-1 and sft-et-1 also record the verifier word <code>ed25519</code> as part of their binding. Other profiles that call <code>ed25519Verify</code>: hybrid-5, hybrid-7 and hybrid-7b, and hybrid-4 (its deploy is refused by design, <code>npm run hybrid4:deploy-gate</code> exits 2). approval-7, an approval registry kept separate from the token standard, has no signature check. So the profiles that verify Ed25519 in the circuit are Mode 1, Mode 2, Grade 2, hybrid-4, hybrid-4s, hybrid-5, hybrid-6, hybrid-7, hybrid-7b and nft-auth-1.</p>
+<p><strong>How to read the hash column.</strong> The hash is taken from each compiled module&#39;s <code>keyOf</code>. Every profile hashes with Keccak-256 except Mode 2, which uses Compact <code>persistentHash</code>, plain SHA-256 over the same byte layout.</p>
+<p><strong>Step 3: Use the integration library.</strong> <code>packages/qvitrn-core</code> (<code>qvitrn-core</code> 0.1.0) gives a product what it needs without copying scripts or contracts:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Export</th>
+<th>What it gives you</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>keyOf</code></td>
+<td>the Mode 1 commitment (domain <code>qvitrn-hybrid-key3</code>), checked against <code>c734ab74…</code></td>
+</tr>
+<tr>
+<td><code>mode1IssueIntent</code></td>
+<td>the 13-word intent, checked against <code>9f89be7b…</code></td>
+</tr>
+<tr>
+<td><code>MODE2_DOMAIN</code></td>
+<td><code>qvitrn-rev-key3</code>, kept distinct, because a Mode 1 commitment never opens Mode 2. <code>qvitrn-core</code> computes Mode 1 keys only: its <code>keyOf</code> hashes with Keccak-256, so do not use it, even with <code>MODE2_DOMAIN</code>, for Mode 2 keys. Mode 2 keys are SHA-256 (see below)</td>
+</tr>
+<tr>
+<td>profile ids and statuses</td>
+<td>which profiles are <code>active</code>, <code>legacy</code> or <code>refused</code></td>
+</tr>
+<tr>
+<td><code>lockName</code>, <code>maintenanceRecord</code></td>
+<td>standard labels for a contract&#39;s maintenance state</td>
+</tr>
+<tr>
+<td><code>readMaintenance(address)</code></td>
+<td>reads committee length, threshold and counter from the public Preview indexer and returns the lock label. It never touches a seed and never submits a transaction</td>
+</tr>
+</tbody></table></div>
+<p><strong>Mode 2 keys are SHA-256.</strong> In <code>contracts/qvitrn-rev-3.compact</code>, <code>keyOf</code> is <code>persistentHash</code> of (domain <code>qvitrn-rev-key3</code>, contract, account, secret), and Compact&#39;s <code>persistentHash</code> is SHA-256 over the same 128 concatenated bytes. Mode 2&#39;s <code>wordOf</code> and 13-word intent also use SHA-256, with the profile tag <code>qvitrn-rev-3</code>. Compute a Mode 2 key with SHA-256, or read it from the compiled Mode 2 module (<code>managed/mode2/contract/index.js</code>, <code>pureCircuits.keyOf</code>). Using <code>qvitrn-core</code> or <code>scripts/keyof.mjs</code> with the Mode 2 domain gives a Keccak value, which is a different number. Observed, with the published test inputs (contract <code>0x11…11</code>, account <code>account-a</code>, secret <code>0x07…07</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode 2 computation</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>compiled <code>pureCircuits.keyOf</code></td>
+<td><code>8d050c138f0a1efbbcbdb993ad82ac343eafb95379bf095fa8d5b8f44b764f6b</code></td>
+</tr>
+<tr>
+<td>SHA-256 of the 128 bytes</td>
+<td><code>8d050c138f0a1efbbcbdb993ad82ac343eafb95379bf095fa8d5b8f44b764f6b</code></td>
+</tr>
+<tr>
+<td>Keccak-256 with <code>MODE2_DOMAIN</code> (<code>qvitrn-core</code>)</td>
+<td><code>c6b1ef8a108e3967b17d598204328fea0bb95fb8e5e9a65a0574fcb5e3140cea</code></td>
+</tr>
+</tbody></table></div>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-python"># Mode 2 keyOf with the Python standard library
+import hashlib
+def pad(s): b = s.encode(); return b + bytes(32 - len(b))
+print(hashlib.sha256(pad(&quot;qvitrn-rev-key3&quot;) + bytes.fromhex(&quot;11&quot; * 32)
+                    + pad(&quot;account-a&quot;) + bytes.fromhex(&quot;07&quot; * 32)).hexdigest())
+# 8d050c138f0a1efbbcbdb993ad82ac343eafb95379bf095fa8d5b8f44b764f6b</code></pre></div>
+<p>Check your build against the vectors:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run conformance</code></pre></div>
+<p>Observed: <code>tests 6, pass 6, fail 0</code>. To use the library from your own project, pack it and run its suite inside the installed package:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">cd packages/qvitrn-core &amp;&amp; npm pack                     # creates qvitrn-core-0.1.0.tgz
+cd /path/to/your-project
+npm install /path/to/qvitrn-core-0.1.0.tgz
+npm explore qvitrn-core -- npm test</code></pre></div>
+<p><strong>Step 4: Compile, then deploy and lock your instance.</strong> Compile your chosen profile with its <code>npm run compile:&lt;profile&gt;</code> script, and add <code>compact compile</code> without <code>--skip-zk</code> to build its proving keys, as <code>compile:mode1:keys</code> does for Mode 1. The repository&#39;s scripted deploy path is <code>tester:run</code> for Mode 1 (II.4). Its scripts in <code>scripts/tester/</code> (<code>preview.mjs</code> guards, <code>authority.mjs</code> lock gate, custody store-first) are the working reference for wiring any profile&#39;s compiled module into a Midnight.js deploy. Follow the same order every time: <strong>deploy → seal the deploy key → lock the committee to empty → read the lock back → only then create assets.</strong></p>
+<p><strong>Step 5: Follow the versioning rule.</strong> A change to a derivation, to the intent field order or to a lock-name string is a <strong>new profile id</strong> and a new contract address. Old profile ids are never edited. Your users&#39; integrations keep working, and every deployed contract keeps matching its published evidence.</p>
+<p><strong>Step 6: Bind the envelope fields.</strong> A new profile&#39;s authorization binds the fields of <code>docs/ASSET-ENVELOPE.md</code>: <code>protocol_id</code>, <code>profile_id</code>, <code>version</code>, <code>chain_id</code>, <code>contract_id</code>, <code>issuer_id</code>, <code>asset_family</code>, <code>asset_id</code>, <code>collection_id</code>, <code>object_id</code>, <code>schema_version</code>, <code>owner_or_holder_commitment</code>, <code>state_root</code>, <code>nonce_or_cursor</code> and <code>active_verifier_profile</code>. An empty field is refused, not defaulted. Each asset family has its own public domain (<code>qvitrn-asset-fungible</code>, <code>-nft</code>, <code>-sft</code>, <code>-et</code>, <code>-governance</code>, <code>-migration</code>, <code>-verifier</code>). So a fungible authorization can never be replayed as an NFT operation, and an NFT authorization can never alter an ET record.</p>
+<hr>
+<h2 id="part-iii-the-cross-chain-path">Part III: The cross-chain path</h2>
+<p>For developers from EVM chains, Hedera, Starknet or any other ecosystem who have never used Midnight or Compact. You will install the toolchain from zero, recompute the standard&#39;s values with tools you already know, read Midnight evidence with plain HTTP, and map the shield onto your own chain.</p>
+<h3 id="iii1-install-from-scratch-about-10-minutes">III.1 Install from scratch (about 10 minutes)</h3>
+<p>On Debian or Ubuntu:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">sudo apt-get update
+sudo apt-get install -y git curl xz-utils python3 python3-venv
+# Node.js 22.6 or newer: use your usual installer (nodejs.org, nvm, or your distribution), then:
+node --version</code></pre></div>
+<p>For the Python snippet in III.2, install <code>pycryptodome</code> inside a virtual environment:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install pycryptodome</code></pre></div>
+<p>If you cloned the repository, <code>pip install -r checker/requirements.txt</code> installs the same pinned package.</p>
+<p>On macOS with Homebrew: <code>brew install git node python xz</code>.</p>
+<p>Then do <strong>Part II, steps II.2 and II.3</strong>. In the order you&#39;ll meet them:</p>
+<ul>
+<li><strong>Compact</strong> is Midnight&#39;s smart-contract language. <code>compact compile</code> turns a <code>.compact</code> file into circuits, a JavaScript contract module and, without <code>--skip-zk</code>, proving keys.</li>
+<li><strong>Proof server</strong> is a local service, run in Docker on 127.0.0.1:6300, that builds zero-knowledge proofs. It sees private inputs, so it always runs on your own machine.</li>
+<li><strong>Witness</strong> is a private input to a circuit. The Q-VITRN secret is a witness, and it is never written on chain.</li>
+<li><strong>Indexer</strong> is Midnight&#39;s public GraphQL API over the chain. The Preview indexer is at <code>https://indexer.preview.midnight.network/api/v4/graphql</code>.</li>
+<li><strong>NIGHT and Dust:</strong> NIGHT is the token, and Dust is the fee resource that NIGHT generates.</li>
+</ul>
+<h3 id="iii2-recompute-keyof-and-the-intent-with-your-own-tools">III.2 Recompute keyOf and the intent with your own tools</h3>
+<p><code>keyOf</code> and the intent are plain Keccak-256 over concatenated 32-byte words in Mode 1, Grade 2 and the hybrid-4s/5/6/7 profiles. Mode 2 uses the same byte layout with SHA-256 (Part II, step II.5). Text fields are UTF-8, right-padded with zero bytes to 32 bytes. <code>wordOf(n)</code> is Keccak-256 of <code>n</code> as 8 bytes, little-endian.</p>
+<p><strong>Python, with <code>pycryptodome</code> (observed: all three values match).</strong> Needs <code>pip install pycryptodome</code> in an activated virtual environment (III.1):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-python">from Crypto.Hash import keccak
+
+def k(b):
+    h = keccak.new(digest_bits=256); h.update(b); return h.hexdigest()
+
+def pad(s):
+    b = s.encode(); return b + bytes(32 - len(b))
+
+contract = bytes.fromhex(&quot;11&quot; * 32)
+account  = pad(&quot;account-a&quot;)
+secret   = bytes.fromhex(&quot;07&quot; * 32)
+print(&quot;keyOf &quot;, k(pad(&quot;qvitrn-hybrid-key3&quot;) + contract + account + secret))
+# c734ab741ad984e219cdc421591e4ac82c10d9f1133167a6c0ff99c56ca139f1
+
+w25 = bytes.fromhex(k((25).to_bytes(8, &quot;little&quot;)))
+print(&quot;wordOf&quot;, w25.hex())
+# 545bd83f11ea144bbad616cbd6b3b7bdc1bce29111f4d03e2c9b894750ed57ea
+
+nxt, z = bytes.fromhex(&quot;22&quot; * 32), bytes(32)
+intent = (pad(&quot;qvitrn-hybrid-3&quot;) + pad(&quot;midnight-preview&quot;) + contract + account
+          + pad(&quot;qvitrn&quot;) + pad(&quot;fungible&quot;) + pad(&quot;state-0&quot;) + z + z
+          + pad(&quot;issue&quot;) + w25 + pad(&quot;nonce-0&quot;) + nxt)
+print(&quot;intent&quot;, k(intent))
+# 9f89be7b2ded2fa22c6a7d2891141a77315828f4b1d10e30c72fe40df445b72a</code></pre></div>
+<p><strong>JavaScript:</strong> <code>scripts/keyof.mjs</code> is a dependency-light port that uses only <code>keccak_256</code> from <code>@noble/hashes</code>. It can also compute a commitment for your own test inputs:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">node scripts/keyof.mjs --contract 1111111111111111111111111111111111111111111111111111111111111111 --account account-a --secret 0707070707070707070707070707070707070707070707070707070707070707
+# c734ab741ad984e219cdc421591e4ac82c10d9f1133167a6c0ff99c56ca139f1</code></pre></div>
+<p>Use test values only. Never pass a live secret on a command line.</p>
+<p><strong>Solidity (observed with solc 0.8.26 in a local in-memory EVM: matches <code>c734ab74…</code>):</strong> <code>bytes32(&quot;…&quot;)</code> is left-aligned and zero-padded, which is the same as <code>pad</code>. So the commitment is:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-solidity">bytes32 commitment = keccak256(abi.encodePacked(
+    bytes32(&quot;qvitrn-hybrid-key3&quot;), contractId, bytes32(&quot;account-a&quot;), secret
+));</code></pre></div>
+<p>For <code>wordOf</code>, reverse the 8 bytes of <code>uint64(amount)</code> into little-endian order before hashing.</p>
+<p><strong>Solidity, the full Mode 1 intent (13 words).</strong> Observed: with solc 0.8.26, this file compiles when <code>viaIR</code> and the optimizer are on, and running it in a local in-memory EVM returns <code>c734ab74…</code>, <code>545bd83f…</code> and <code>9f89be7b…</code>, the three published vectors. Compiled with the default settings, it stops with <code>Stack too deep. Try compiling with --via-ir</code>, so compile it with <code>solc --via-ir --optimize QVitrnVectors.sol</code>.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-solidity">// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.20;
+
+contract QVitrnVectors {
+    function keyOf(bytes32 contractId, bytes32 account, bytes32 secret) public pure returns (bytes32) {
+        return keccak256(abi.encodePacked(bytes32(&quot;qvitrn-hybrid-key3&quot;), contractId, account, secret));
+    }
+
+    function wordOf(uint64 n) public pure returns (bytes32) {
+        bytes8 le;
+        for (uint256 i = 0; i &lt; 8; i++) {
+            le |= bytes8(uint64(uint8(n &gt;&gt; (8 * i))) &lt;&lt; (56 - 8 * i));
+        }
+        return keccak256(abi.encodePacked(le));
+    }
+
+    function intentIssue25(bytes32 contractId, bytes32 account, bytes32 nextKey) public pure returns (bytes32) {
+        return keccak256(abi.encodePacked(
+            bytes32(&quot;qvitrn-hybrid-3&quot;),
+            bytes32(&quot;midnight-preview&quot;),
+            contractId,
+            account,
+            bytes32(&quot;qvitrn&quot;),
+            bytes32(&quot;fungible&quot;),
+            bytes32(&quot;state-0&quot;),
+            bytes32(0),
+            bytes32(0),
+            bytes32(&quot;issue&quot;),
+            wordOf(25),
+            bytes32(&quot;nonce-0&quot;),
+            nextKey
+        ));
+    }
+}</code></pre></div>
+<p>This reproduces the Mode 1 (Keccak-256) vectors. For Mode 2, use <code>sha256</code> in place of <code>keccak256</code> and the Mode 2 domain strings (Part II, step II.5).</p>
+<p><strong>Use the refusals as your acceptance tests.</strong> A conforming implementation on any chain must refuse each of these:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Refusal</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>empty next key</td>
+<td>a move must commit to a real next secret</td>
+</tr>
+<tr>
+<td>reused commitment</td>
+<td>the next key can&#39;t equal the current one</td>
+</tr>
+<tr>
+<td>cross-contract commitment</td>
+<td>the contract address is inside the hash</td>
+</tr>
+<tr>
+<td>other profile&#39;s domain</td>
+<td>the domain string is inside the hash</td>
+</tr>
+<tr>
+<td>other account</td>
+<td>the account id is inside the hash</td>
+</tr>
+</tbody></table></div>
+<p>The JSON vectors are in <code>checker/vectors-hybrid3.json</code>.</p>
+<h3 id="iii3-read-midnight-evidence-over-plain-http">III.3 Read Midnight evidence over plain HTTP</h3>
+<p>You don&#39;t need Node to check a Q-VITRN transaction. The indexer is GraphQL over HTTPS.</p>
+<p><strong>Look up a transaction by its identifier</strong> (observed result shown):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">curl -s https://indexer.preview.midnight.network/api/v4/graphql \
+  -H 'content-type: application/json' \
+  -d '{&quot;query&quot;:&quot;query($i: HexEncoded!){ transactions(offset:{identifier:$i}){ hash block{height timestamp} contractActions{ __typename address ... on ContractCall{ entryPoint } } } }&quot;,&quot;variables&quot;:{&quot;i&quot;:&quot;00ea7261c7744bc76fda386ca1bdc09c9f0960f3bd8a95d437e28ebc2fad80c9da&quot;}}'</code></pre></div>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-json">{&quot;data&quot;:{&quot;transactions&quot;:[{&quot;hash&quot;:&quot;3a295c3d8a398e432a706bcb6aa805253c9280bb211734dfcaa88f1f9f15b5fb&quot;,
+  &quot;contractActions&quot;:[{&quot;__typename&quot;:&quot;ContractCall&quot;,
+  &quot;address&quot;:&quot;f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c&quot;,&quot;entryPoint&quot;:&quot;register&quot;}],
+  &quot;block&quot;:{&quot;height&quot;:395563,&quot;timestamp&quot;:1796393592000}}]}}</code></pre></div>
+<p><strong>Check a contract&#39;s lock</strong> (observed for Grade 2):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">curl -s https://indexer.preview.midnight.network/api/v4/graphql \
+  -H 'content-type: application/json' \
+  -d '{&quot;query&quot;:&quot;{ contract(address:\&quot;8d15ef411a2824bb37010c69198bb32af60508b92dfc635edd182ef80faf8a0a\&quot;){ maintenanceAuthority { threshold counter committee { kind } } } }&quot;}'
+# {&quot;data&quot;:{&quot;contract&quot;:{&quot;maintenanceAuthority&quot;:{&quot;threshold&quot;:1,&quot;counter&quot;:1,&quot;committee&quot;:[]}}}}</code></pre></div>
+<p>An empty <code>committee</code> means the contract is locked.</p>
+<p><strong>The evidence format.</strong> <code>evidence/runs.json</code> is <code>{ &quot;note&quot;, &quot;runs&quot;: [...] }</code>. Each run carries <code>run</code>, <code>label</code>, <code>profile</code>, <code>compiler</code>, <code>contract</code> and <code>deployTx</code>, plus <code>calls</code>, where each call has a <code>step</code> (such as <code>register</code>, <code>issue</code> or <code>maintenance-authority-update</code>), an optional <code>account</code>, <code>op</code> and <code>amount</code>, and <code>tx</code>, the 33-byte transaction identifier. <strong>Identifier or hash?</strong> The <code>tx</code> value is a transaction <em>identifier</em>, 33 bytes starting with <code>00</code>. The indexer <em>hash</em> is a different 32-byte value for the same transaction. <code>EVIDENCE.md</code> and explorers use the hash. Example, observed: identifier <code>0064fea128f190aa0a90b61a323eed3f1b8538604cf7a63eb881916bae0c2c1e3c</code> resolves on the indexer to hash <code>f956fff2225abdb2949af7e7b17abb0ada9818aa93a0e29dd7e01a0005cf8012</code> (block 395627). Look up by <code>offset: { identifier }</code> with the identifier, or by <code>offset: { hash }</code> with the hash. A real Mode 1 entry, abridged:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-json">{
+  &quot;run&quot;: &quot;47347481270&quot;,
+  &quot;label&quot;: &quot;Mode 1 deploy and lifecycle&quot;,
+  &quot;profile&quot;: &quot;hybrid(default)&quot;,
+  &quot;compiler&quot;: &quot;0.36.1&quot;,
+  &quot;contract&quot;: &quot;f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c&quot;,
+  &quot;deployTx&quot;: &quot;0054dd0e2a7b88bc49096b8281673f373e9f6084e551f9e3cec694b6afacae5a52&quot;,
+  &quot;calls&quot;: [
+    { &quot;step&quot;: &quot;maintenance-authority-update&quot;, &quot;type&quot;: &quot;ContractUpdate&quot;,
+      &quot;tx&quot;: &quot;00df811decb28e5e54f65b3630631b86781179ef273e80985a47578f56e48d0e6b&quot; },
+    { &quot;step&quot;: &quot;register&quot;, &quot;tx&quot;: &quot;00ea7261c7744bc76fda386ca1bdc09c9f0960f3bd8a95d437e28ebc2fad80c9da&quot; },
+    { &quot;step&quot;: &quot;issue&quot;, &quot;tx&quot;: &quot;0064fea128f190aa0a90b61a323eed3f1b8538604cf7a63eb881916bae0c2c1e3c&quot; }
+  ]
+}</code></pre></div>
+<p>A self-run record (<code>evidence/runs-YYYY-MM-DD.json</code>, written by <code>tester:run</code>) adds <code>&quot;deploy&quot;: &quot;tester, non-canonical&quot;</code>, a boolean <code>conforming</code> (<code>true</code> only once committee length 0 was read back), <code>feeWallets: 1</code>, <code>token: &quot;fungible&quot;</code>, <code>fundedBy</code> and <code>accounts</code>. Each entry carries <code>op</code>, <code>account</code>, <code>amount</code>, <code>tx</code>, <code>indexerHash</code> and block. No seed, key or secret is ever written to an evidence file.</p>
+<p><strong>To carry the format to your chain</strong>, keep the same shape and swap the lookup: <code>tx</code> becomes your chain&#39;s transaction id, and the checker queries your explorer API or node for block, hash and called method. The rule that makes it trustworthy carries over unchanged: every listed id must be found, and every action on a listed contract must be listed.</p>
+<h3 id="iii4-bringing-the-shield-to-your-ecosystem">III.4 Bringing the shield to your ecosystem</h3>
+<p>The shield is a pattern any chain can host if it can check a <strong>hash preimage</strong> and a <strong>signature over the full intent</strong> in the same transaction, and store one 32-byte commitment per account.</p>
+<div class="diagram"><pre class="mermaid">flowchart LR
+    A[&quot;Account state&lt;br/&gt;commitment = keccak(domain‖contract‖account‖secret)&quot;] --&gt; B{&quot;Move request&quot;}
+    B --&gt; C[&quot;Check: keccak(domain‖contract‖account‖secret) = commitment&quot;]
+    B --&gt; D[&quot;Check: signature over intent digest&quot;]
+    C --&gt; E{&quot;Both pass?&quot;}
+    D --&gt; E
+    E -- yes --&gt; F[&quot;Store nextKey, apply asset change&quot;]
+    E -- no --&gt; G[&quot;Revert: nothing moves&quot;]</pre></div>
+<p><strong>The adoption checklist</strong> (the same rules the Midnight profiles enforce):</p>
+<ol>
+<li>Store one commitment per account: <code>keccak256(domain ‖ contract ‖ account ‖ secret)</code>, with your own profile domain string.</li>
+<li>On every move, require the preimage and check it against the commitment.</li>
+<li>Require a signature over a digest of the full intent: chain, contract, account, asset, token, previous state, recipient, data, op, amount, nonce and next key.</li>
+<li>Require a next key that is not empty and not equal to the current commitment, and store it in the same state change.</li>
+<li>Bind the contract address and chain id into both hashes, so nothing replays across contracts or chains.</li>
+<li>Give every behavior change a new profile id. Never edit a deployed profile.</li>
+<li>Lock upgrade authority, or put it under explicit governance, before any asset is created.</li>
+<li>Store the next secret ahead of the proof: write and seal it before building the transaction.</li>
+<li>Publish vectors, and publish an evidence file that anyone can re-check against your chain.</li>
+</ol>
+<p><strong>How the pattern maps onto common hosts.</strong> This is a design mapping: the reference repository contains the Midnight implementation, and the rows below show how each host expresses the same two checks.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Host</th>
+<th>Hash half</th>
+<th>Signature half</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>EVM chains</strong></td>
+<td><code>keccak256</code> is native, so the commitment and intent recompute byte for byte as in III.2</td>
+<td>when you mirror one of the profiles that verify Ed25519 in the circuit (Mode 1, Mode 2, Grade 2, hybrid-4s, hybrid-5, hybrid-6, hybrid-7, hybrid-7b, nft-auth-1), the contract verifies Ed25519 over the intent digest, or binds the account&#39;s native transaction signature to the same digest. Mode 2 uses SHA-256, which EVM chains provide natively. A port of the hash-lock asset profiles (token-1, fungible-1, nft-1, sft-et-1, governance-1) enforces the rotating preimage and needs no Ed25519 verifier</td>
+<td>a reveal-style port exposes the preimage while the transaction is pending; bind the new commitment and the intent in the same call, or use commit-reveal</td>
+</tr>
+<tr>
+<td><strong>Hedera</strong></td>
+<td>via the EVM-compatible smart contract service, as for EVM chains</td>
+<td>Hedera accounts already support Ed25519 keys, so the same key type can authorize the move</td>
+<td>the commitment and rotation logic live in the contract</td>
+</tr>
+<tr>
+<td><strong>Starknet</strong></td>
+<td>Cairo&#39;s core library provides Keccak-256. Keep the byte order identical to the vectors</td>
+<td>the account abstraction model lets the account contract enforce the hash lock and the signature together</td>
+<td>validate against <code>checker/vectors-hybrid3.json</code> before deploying</td>
+</tr>
+</tbody></table></div>
+<p>On Midnight, the secret is a zero-knowledge witness: it never leaves the prover, and the transaction carries only the zk proof and the next commitment to the chain.</p>
+<p><strong>Test it the Q-VITRN way on your chain:</strong> reproduce the three vectors, implement the five refusals as failing tests, run one register-issue-transfer cycle on your chain&#39;s test environment, and publish the evidence file in the III.3 shape.</p>
+<hr>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>npm test</code> errors on <code>--experimental-strip-types</code>, or <code>EBADENGINE</code></td>
+<td>Node older than 22.6</td>
+<td>install a current Node (22.6+)</td>
+</tr>
+<tr>
+<td><code>python3 -m venv</code> fails on Ubuntu</td>
+<td>the venv module isn&#39;t installed</td>
+<td><code>sudo apt install python3-venv</code></td>
+</tr>
+<tr>
+<td><code>ModuleNotFoundError: Crypto</code></td>
+<td><code>pycryptodome</code> is missing in the venv</td>
+<td><code>pip install -r checker/requirements.txt</code> inside the activated venv (not <code>pycrypto</code>)</td>
+</tr>
+<tr>
+<td><code>npm test</code> shows 4 skipped</td>
+<td>the Compact compiler isn&#39;t on <code>PATH</code></td>
+<td>install Compact (II.3), or run <code>npm run test:circuits</code> to require it</td>
+</tr>
+<tr>
+<td>an older page quotes &quot;92 tests&quot;</td>
+<td>that count predates newer suites</td>
+<td>118 is the current total</td>
+</tr>
+<tr>
+<td><code>compact: command not found</code></td>
+<td>the installer&#39;s bin folder isn&#39;t on <code>PATH</code></td>
+<td><code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;</code>, or open a new shell</td>
+</tr>
+<tr>
+<td>the Compact installer stops while unpacking</td>
+<td><code>xz</code> is missing</td>
+<td><code>sudo apt-get install xz-utils</code> (Debian/Ubuntu) or <code>brew install xz</code>, then rerun</td>
+</tr>
+<tr>
+<td>a compile prints nothing</td>
+<td>that is success</td>
+<td>check <code>managed/&lt;name&gt;/contract/index.js</code> exists</td>
+</tr>
+<tr>
+<td><code>compact compile --version</code> isn&#39;t 0.37.0</td>
+<td>another compiler is the default</td>
+<td><code>compact update 0.37.0</code></td>
+</tr>
+<tr>
+<td><code>npm install</code> mentions install scripts for <code>classic-level</code> or <code>msgpackr-extract</code></td>
+<td>an npm 11 notice</td>
+<td>nothing to do. Verification steps don&#39;t use them</td>
+</tr>
+<tr>
+<td><code>compile:mode1:keys</code> is killed or very slow</td>
+<td>not enough memory</td>
+<td>close other programs or add swap. It needs several GB</td>
+</tr>
+<tr>
+<td>An initial <code>npm run test:circuits</code> on a fresh clone reports 1 or 2 failures (<code>sft-et-1-vectors</code>, sometimes <code>step5-replay</code>; observed 53/52/1, 52/50/2 and 51/49/2)</td>
+<td><code>managed/</code> is git-ignored and starts empty, so tests race while the compiled output is being written for the initial time</td>
+<td>run <code>npm run test:circuits</code> once more in the same clone (observed: 56 tests, 56 pass on every run once <code>managed/</code> is filled)</td>
+</tr>
+<tr>
+<td><code>check-evidence</code> shows <code>missing</code> above 0</td>
+<td>the indexer didn&#39;t answer for some lookups</td>
+<td>rerun</td>
+</tr>
+<tr>
+<td><code>read-preview</code> shows different balances</td>
+<td>someone spent on Preview since this was written</td>
+<td>expected: the rules still apply</td>
+</tr>
+<tr>
+<td>the faucet rejects your address</td>
+<td>a shielded or Dust address was pasted</td>
+<td>paste the unshielded <code>mn_addr_preview1…</code> address. The faucet has a captcha, so use a browser</td>
+</tr>
+<tr>
+<td><code>REFUSED: no proof server answered at http://127.0.0.1:6300/version</code></td>
+<td>the proof server isn&#39;t running</td>
+<td>start it (II.4 step 2), then <code>npm run proof-server:check</code></td>
+</tr>
+<tr>
+<td><code>REFUSED: … GB RAM+swap</code></td>
+<td>under about 7.5 GB of RAM plus swap</td>
+<td>add swap, or use the GitHub Actions workflow</td>
+</tr>
+<tr>
+<td><code>Set QVITRN_PASSPHRASE_FILE …</code></td>
+<td>no passphrase given</td>
+<td>create <code>~/.qvitrn/pass.txt</code> (II.4 step 1) and pass it</td>
+</tr>
+<tr>
+<td><code>REFUSED: … is readable by other users</code></td>
+<td>the file mode is too open</td>
+<td><code>chmod 600 &lt;file&gt;</code></td>
+</tr>
+<tr>
+<td><code>The fee wallet holds … NIGHT units; this run needs at least …</code></td>
+<td>the funds haven&#39;t arrived yet</td>
+<td>wait a few minutes and rerun. Nothing was sent</td>
+</tr>
+<tr>
+<td><code>The fee wallet has no Dust yet</code></td>
+<td>Dust is still generating</td>
+<td>rerun later. The registration is kept</td>
+</tr>
+<tr>
+<td><code>EADDRINUSE</code> from <code>npm run desk</code></td>
+<td>port 8080 is taken</td>
+<td><code>PORT=9000 npm run desk</code></td>
+</tr>
+<tr>
+<td>the hosted desk says the proof server isn&#39;t answering</td>
+<td>the browser&#39;s local-network permission or CORS</td>
+<td>use the local desk, <code>npm run desk</code>, which forwards to 127.0.0.1:6300 itself</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="roadmap">Roadmap</h2>
+<p>Q-VITRN is live on Midnight Preview, with 111 verifiable on-chain records and the full verify, build and transfer toolchain in place. These are the next milestones:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>What it brings</th>
+<th>Groundwork already in place</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>External audit</strong></td>
+<td>an independent security review of the circuits, custody library and tooling</td>
+<td>audit scope (<code>docs/audit-scope.md</code>), bounty scope (<code>docs/bounty-scope.md</code>), repository audit (<code>docs/AUDIT.md</code>), threat model (<code>docs/threat-model.md</code>) and the 118-test suite</td>
+</tr>
+<tr>
+<td><strong>Pilot</strong></td>
+<td>a pilot deployment using the standard end to end</td>
+<td>locked-rule contracts (Grade 2, hybrid-6), store-first custody, sealed backups and the evidence checker</td>
+</tr>
+<tr>
+<td><strong>Preprod</strong></td>
+<td>the profiles running on Midnight&#39;s pre-production network</td>
+<td><code>npm run preprod:qualify</code>, and network guards that are configured per environment</td>
+</tr>
+<tr>
+<td><strong>Mainnet</strong></td>
+<td>live assets protected by the post-quantum hybrid shield</td>
+<td>the versioning rule, so every mainnet profile ships as a fixed, evidence-backed contract</td>
+</tr>
+<tr>
+<td><strong>Grade 2 dual control</strong></td>
+<td>each officer&#39;s approval built and submitted by a separate party, so the two officers act independently</td>
+<td>Grade 2&#39;s two-officer mint and committee lock, governance-1&#39;s two-officer upgrade circuits, and the Grade 2s profile</td>
+</tr>
+<tr>
+<td><strong>Receipt v1 encoding rule</strong></td>
+<td>a written rule for how a 32-byte contract id is written in receipt JSON, so every porter encodes it the same way</td>
+<td>receipt v1 (<code>scripts/refclient/receipt.mjs</code>, <code>docs/ENVELOPE-OPS.md</code>) accepts 32 raw bytes or a text name padded to 32 bytes; its fixtures use text names such as <code>contract-token</code></td>
+</tr>
+<tr>
+<td><strong>Phone wallet</strong></td>
+<td>holding and moving Q-VITRN assets from a phone</td>
+<td>the desktop custody library (store-first, OS keychain support, AES-256-GCM sealed backups, <code>custody:restore</code>) and the desk interface</td>
+</tr>
+<tr>
+<td><strong>Reference EVM contract</strong></td>
+<td>a reference contract on an EVM test environment with the same rotating hash lock</td>
+<td><code>keyOf</code> and the intent already reproduce byte for byte in Solidity (Part III, section III.2)</td>
+</tr>
+</tbody></table></div>
+<p>The standard itself grows by new profiles. When Midnight&#39;s proving stack gains a native post-quantum verification path, a native-PQ profile joins the family as a new row with its own evidence, without disturbing any deployed contract.</p>
+<hr>
+<h2 id="reference">Reference</h2>
+<h3 id="contracts-on-midnight-preview">Contracts on Midnight Preview</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Address</th>
+<th>Source</th>
+<th>Lock</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mode 1</td>
+<td><code>f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c</code></td>
+<td><code>contracts/qvitrn-hybrid-3.compact</code></td>
+<td>maintenance committee: 1 key</td>
+</tr>
+<tr>
+<td>Mode 2</td>
+<td><code>7e676d25a54e02e9a2861e6ac010c50296412ee557c4ddf1142714527e6133d2</code></td>
+<td><code>contracts/qvitrn-rev-3.compact</code></td>
+<td>maintenance committee: 1 key</td>
+</tr>
+<tr>
+<td>Grade 2</td>
+<td><code>8d15ef411a2824bb37010c69198bb32af60508b92dfc635edd182ef80faf8a0a</code></td>
+<td><code>contracts/qvitrn-grade2.compact</code></td>
+<td>locked (committee empty)</td>
+</tr>
+<tr>
+<td>hybrid-6</td>
+<td><code>58cd0ce8382a5deec409cd81c26ca4162ac7567d0b2fb4dc87ae9e0011c342df</code></td>
+<td><code>contracts/qvitrn-hybrid-6.compact</code></td>
+<td>locked (committee empty)</td>
+</tr>
+</tbody></table></div>
+<p>Mode 1&#39;s <code>register</code> and <code>spend</code> verifier keys byte-match a Compact 0.37.0 compile of its source (<code>npm run check-verifier-keys -- mode1</code>).</p>
+<h3 id="commands">Commands</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Sends a transaction?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>npm test</code></td>
+<td>full suite, 118 tests</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run test:circuits</code></td>
+<td>circuit tests with Compact required</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run keyof</code></td>
+<td>published vector, intent and 5 refusals</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run read-preview</code></td>
+<td>live committees, balances and commitments</td>
+<td>no (read-only)</td>
+</tr>
+<tr>
+<td><code>npm run check-evidence</code></td>
+<td>re-checks every listed transaction on the indexer</td>
+<td>no (read-only)</td>
+</tr>
+<tr>
+<td><code>npm run check-verifier-keys -- mode1</code></td>
+<td>compares compiled and deployed verifier keys</td>
+<td>no (read-only)</td>
+</tr>
+<tr>
+<td><code>npm run conformance</code></td>
+<td><code>qvitrn-core</code> suite</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run hybrid4:deploy-gate</code></td>
+<td>demonstrates the deploy refusal (exit 2)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run compile:&lt;profile&gt;</code></td>
+<td>compiles a profile (<code>mode1</code>, <code>mode2</code>, <code>grade2</code>, <code>token1</code>, <code>fungible1</code>, <code>nft1</code>, <code>nftauth1</code>, <code>sftet1</code>, <code>governance1</code>, <code>hybrid4s</code>, <code>hybrid6</code> and more)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run compile:mode1:keys</code></td>
+<td>Mode 1 with proving keys</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run desk</code></td>
+<td>desk page on <code>http://127.0.0.1:8080/</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run desk-cli</code></td>
+<td>custody CLI: store and check a next secret</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run proof-server:check</code></td>
+<td>confirms proof server 9.0.2 on loopback</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run tester:init</code></td>
+<td>creates the fee wallet and two accounts and prints the public address</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>npm run tester:run</code></td>
+<td>Dust, deploy, lock, register, issue and transfer, then evidence</td>
+<td><strong>yes, on Preview</strong></td>
+</tr>
+<tr>
+<td><code>npm run spend -- &lt;register|issue|transfer&gt; …</code></td>
+<td>single calls on your contract</td>
+<td><strong>yes, on Preview</strong></td>
+</tr>
+<tr>
+<td><code>npm run tester:lock -- --contract &lt;address&gt;</code></td>
+<td>completes the lock from the sealed deploy key</td>
+<td><strong>yes, on Preview</strong></td>
+</tr>
+<tr>
+<td><code>npm run custody:restore -- --from &lt;dir&gt; --contract &lt;address&gt;</code></td>
+<td>restores accounts from sealed backups</td>
+<td>no</td>
+</tr>
+</tbody></table></div>
+<h3 id="links">Links</h3>
+<ul>
+<li>Reference repository: <a href="https://github.com/BikramBiswas786/qvitrn-mode1" target="_blank" rel="noopener noreferrer">https://github.com/BikramBiswas786/qvitrn-mode1</a></li>
+<li>Setup guide: <a href="https://github.com/BikramBiswas786/qvitrn-mode1/blob/main/SETUP.md" target="_blank" rel="noopener noreferrer">https://github.com/BikramBiswas786/qvitrn-mode1/blob/main/SETUP.md</a></li>
+<li>Evidence: <a href="https://github.com/BikramBiswas786/qvitrn-mode1/blob/main/EVIDENCE.md" target="_blank" rel="noopener noreferrer">https://github.com/BikramBiswas786/qvitrn-mode1/blob/main/EVIDENCE.md</a></li>
+<li>Proposal, MIP #462: <a href="https://github.com/midnightntwrk/midnight-improvement-proposals/pull/462" target="_blank" rel="noopener noreferrer">https://github.com/midnightntwrk/midnight-improvement-proposals/pull/462</a></li>
+<li>Desk: <a href="https://qvitrn-mode1-desk.netlify.app" target="_blank" rel="noopener noreferrer">https://qvitrn-mode1-desk.netlify.app</a> · <a href="https://qvitrn-standard.netlify.app" target="_blank" rel="noopener noreferrer">https://qvitrn-standard.netlify.app</a></li>
+<li>Preview faucet: <a href="https://faucet.preview.midnight.network/" target="_blank" rel="noopener noreferrer">https://faucet.preview.midnight.network/</a></li>
+<li>Preview indexer (GraphQL): <code>https://indexer.preview.midnight.network/api/v4/graphql</code></li>
+<li>Midnight networks and explorers: <a href="https://docs.midnight.network/guides/networks-and-environments" target="_blank" rel="noopener noreferrer">https://docs.midnight.network/guides/networks-and-environments</a></li>
+<li>Compact installer: <a href="https://github.com/midnightntwrk/compact/releases/latest/download/compact-installer.sh" target="_blank" rel="noopener noreferrer">https://github.com/midnightntwrk/compact/releases/latest/download/compact-installer.sh</a></li>
+</ul>
+<h3 id="glossary">Glossary</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Commitment / keyOf</strong></td>
+<td>the hash of domain, contract, account and secret: the hash lock stored for each account. Keccak-256 in Mode 1 and the Keccak profiles; SHA-256 in Mode 2</td>
+</tr>
+<tr>
+<td><strong>Preimage</strong></td>
+<td>the secret that hashes to the commitment</td>
+</tr>
+<tr>
+<td><strong>Next key</strong></td>
+<td>the commitment to the next secret, written by every spend</td>
+</tr>
+<tr>
+<td><strong>Intent</strong></td>
+<td>the 13-word digest the Ed25519 signature covers</td>
+</tr>
+<tr>
+<td><strong>Profile</strong></td>
+<td>one contract design with fixed domains, its own evidence and its own claim</td>
+</tr>
+<tr>
+<td><strong>Maintenance committee</strong></td>
+<td>the Midnight authority that could replace a contract&#39;s verifier keys. Empty means locked</td>
+</tr>
+<tr>
+<td><strong>Store-first</strong></td>
+<td>the custody rule: write and seal the next secret before building any proof</td>
+</tr>
+<tr>
+<td><strong>Dust</strong></td>
+<td>Midnight&#39;s fee resource, generated by NIGHT</td>
+</tr>
+<tr>
+<td><strong>Proof server</strong></td>
+<td>the local service that builds zero-knowledge proofs, on 127.0.0.1:6300</td>
+</tr>
+<tr>
+<td><strong>ET (Expressed Terms)</strong></td>
+<td>schema-versioned, controller-owned records in <code>sft-et-1</code></td>
+</tr>
+</tbody></table></div>
+<hr>
+<p><em>Q-VITRN is designed and maintained by Bikram Biswas.</em></p>
+
+  </article>
+</section>
+
+<section id="v-wallet" class="view hidden">
+  <div class="prose wallet">
+    <p class="eyebrow">Get a wallet</p>
+    <h2>Set up Lace on Preview</h2>
+    <p class="lead">Lace is the browser wallet for Midnight. Three short steps, all in your browser, no terminal.</p>
+    <ol class="progress" aria-label="Setup steps">
+      <li class="progress__step progress__step--current"><span class="progress__num">Step 1 of 3</span>Install Lace</li>
+      <li class="progress__step"><span class="progress__num">Step 2 of 3</span>Switch it to Preview</li>
+      <li class="progress__step"><span class="progress__num">Step 3 of 3</span>Come back here</li>
+    </ol>
+    <div class="card step">
+      <h3><span class="step__num" aria-hidden="true">1</span> Install Lace</h3>
+      <p>Install Lace in a desktop browser from its official website, <a href="https://www.lace.io/" target="_blank" rel="noopener noreferrer">lace.io</a>, or from the links in Midnight's documentation (<a href="https://docs.midnight.network/" target="_blank" rel="noopener noreferrer">docs.midnight.network</a>). Check the address before you install anything.</p>
+      <p>When you create a wallet, Lace shows a <strong>recovery phrase</strong>: a list of words that is the master key to the wallet. Anyone who has it controls the wallet.</p>
+      <ul>
+        <li>Write it on paper and keep it somewhere safe and offline.</li>
+        <li>Keep it out of websites, forms, chats and emails. Lace asks for it just when you restore a wallet inside Lace itself.</li>
+        <li>This app never asks for it, and neither will anyone helping you test Q-VITRN.</li>
+      </ul>
+      <p><a class="btn btn--primary" href="https://www.lace.io/" target="_blank" rel="noopener noreferrer">Install Lace</a></p>
+    </div>
+    <div class="card step">
+      <h3><span class="step__num" aria-hidden="true">2</span> Switch it to Preview</h3>
+      <p>In Lace's settings, choose the <strong>Preview</strong> network for Midnight. Preview uses free test coins: tNIGHT, and <span class="term" data-term="dust">Dust (shown as tDUST on Preview)</span> for fees.</p>
+    </div>
+    <div class="card step">
+      <h3><span class="step__num" aria-hidden="true">3</span> Come back here, with free test coins</h3>
+      <ol>
+        <li>In Lace, copy your public Preview address. It starts with <code>mn_addr_preview1…</code> (use this address, not a shielded or Dust address).</li>
+        <li>Open the faucet: <a href="https://faucet.preview.midnight.network/" target="_blank" rel="noopener noreferrer">faucet.preview.midnight.network</a>.</li>
+        <li>Paste the address, solve the captcha and submit. Each request sends 5,000 tNIGHT, which usually arrives within a couple of minutes.</li>
+      </ol>
+      <p class="small">Connecting Lace to this page is on the <a href="#/roadmap" data-view-link="roadmap">Roadmap</a>. When it arrives, connecting shares your wallet's public address with this page. It can't move funds without your approval in Lace.</p>
+    </div>
+    <h3>What Lace is for</h3>
+    <p>Lace holds the fee wallet: the tNIGHT and the tDUST that pay network fees. Q-VITRN balances live as accounts inside a Q-VITRN contract, behind the hash lock. Sending with Q-VITRN is done by a developer with the sender in the guide's <a href="#ii4-wallet-to-first-transfer-about-30-to-90-minutes-mostly-waiting" data-goto="ii4-wallet-to-first-transfer-about-30-to-90-minutes-mostly-waiting">step II.4</a>, which keeps every secret on your own computer.</p>
+    <p class="trust-inline"><strong>This app never asks for your recovery phrase or keys. Your wallet keeps them.</strong></p>
+  </div>
+</section>
+
+
+<section id="v-vaults" class="view hidden">
+  <div class="prose">
+    <h2>Cross-chain vault inspector</h2>
+    <p>Cardano preprod, read from Koios in this browser. Midnight rows are the frozen contracts. Word 9 is the Keel bind. It was not submitted as a Midnight transaction.</p>
+    <table>
+      <thead><tr><th>Vault</th><th>Silence</th><th>Live</th></tr></thead>
+      <tbody id="vaultRows"></tbody>
+    </table>
+    <p>Recover <a href="https://preprod.cardanoscan.io/transaction/02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919">02b499a7…</a>. Word 9 <code>08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4</code>.</p>
+    <p>Mode 1 <code>f125cd8d…</code> · Mode 2 <code>7e676d25…</code> · Grade 2 <code>8d15ef41…</code> · hybrid-6 <code>58cd0ce8…</code>.</p>
+  </div>
+</section>
+<section id="v-evidence" class="view hidden">
+  <div class="prose">
+    <h2>Evidence receipts</h2>
+    <p>Every published Preview transaction from <code>evidence/runs.json</code>. Each row shows the recorded indexer hash with a link to the explorer. <strong>Check this transaction</strong> asks the public indexer live. Times are shown in IST with UTC alongside. The explorer may ask you to wait between requests; the live check does not use it.</p>
+    <p><button type="button" id="checkAll">Check all receipts</button> <span id="checkAllStatus" class="small" aria-live="polite"></span></p>
+  </div>
+  <div id="evidenceList"><p class="small">Loading…</p></div>
+</section>
+
+<section id="v-keycheck" class="view hidden">
+  <div class="prose">
+    <h2>Check the math</h2>
+    <p>Your browser recomputes the published vectors from their published dummy inputs: contract <code>0x11…11</code>, account <code>pad("account-a")</code>, secret <code>0x07…07</code>, next key <code>0x22…22</code>. Text fields are UTF-8, right-padded with zero bytes to 32 bytes. Mode 1 uses Keccak-256; Mode 2 uses SHA-256 (Compact <code>persistentHash</code>) over the same byte layout.</p>
+    <div id="keyTable"></div>
+    <h3>Refusals</h3>
+    <div id="refusals"></div>
+    <p class="small">Recompute them yourself with the snippets below (Python, JavaScript, Solidity), or run one of the two ready scripts on your own computer.</p>
+  </div>
+  <div class="prose">
+    <h3>Run it on your own computer</h3>
+    <p>Each script recomputes Mode 1 keyOf (Keccak-256), Mode 2 keyOf (SHA-256) and the Mode 1 issue-25 intent. Run unchanged, it prints the published values <code>c734ab74…</code>, <code>8d050c13…</code> and <code>9f89be7b…</code>. Change the test values at the top of the file to try your own.</p>
+    <p><strong>Use test values only. Never put a real wallet phrase or key in this script.</strong></p>
+    <h4>Node (ESM, @noble/hashes)</h4>
+    <div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>mkdir qvitrn-check &amp;&amp; cd qvitrn-check
+npm init -y &amp;&amp; npm install @noble/hashes
+# save the script below as check.mjs, then:
+node check.mjs</code></pre></div>
+    <div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-js">// Q-VITRN test-value check (Node 20+). Needs: npm install @noble/hashes
+// Change the test values below to try your own. Use test values only.
+import { keccak_256 } from &quot;@noble/hashes/sha3.js&quot;;
+import { sha256 } from &quot;@noble/hashes/sha2.js&quot;;
+
+// ---- test values (published dummy values; change them to try your own) ----
+const CONTRACT_HEX = &quot;11&quot;.repeat(32);   // test value: 32-byte contract id, as hex
+const ACCOUNT_NAME = &quot;account-a&quot;;       // test value: account name (UTF-8, at most 32 bytes)
+const ONE_TIME_HEX = &quot;07&quot;.repeat(32);   // test value: 32-byte one-time code, as hex
+const NEXT_KEY_HEX = &quot;22&quot;.repeat(32);   // test value: 32-byte next commitment, as hex
+const AMOUNT = 25n;                     // test value: amount for the issue intent
+// ----------------------------------------------------------------------------
+
+const enc = new TextEncoder();
+const hex = (b) =&gt; Array.from(b, (x) =&gt; x.toString(16).padStart(2, &quot;0&quot;)).join(&quot;&quot;);
+const unhex = (h) =&gt; Uint8Array.from(h.match(/../g), (x) =&gt; parseInt(x, 16));
+const pad = (s) =&gt; { const o = new Uint8Array(32); o.set(enc.encode(s)); return o; };
+const cat = (...p) =&gt; { const o = new Uint8Array(p.reduce((n, x) =&gt; n + x.length, 0)); let i = 0; for (const x of p) { o.set(x, i); i += x.length; } return o; };
+
+const contract = unhex(CONTRACT_HEX), account = pad(ACCOUNT_NAME), oneTime = unhex(ONE_TIME_HEX), nextKey = unhex(NEXT_KEY_HEX);
+
+// wordOf(n): Keccak-256 of n as 8 bytes, little-endian
+const le = new Uint8Array(8); { let v = AMOUNT; for (let i = 0; i &lt; 8; i++) { le[i] = Number(v &amp; 0xffn); v &gt;&gt;= 8n; } }
+const word = keccak_256(le);
+
+const mode1KeyOf = keccak_256(cat(pad(&quot;qvitrn-hybrid-key3&quot;), contract, account, oneTime));
+const mode2KeyOf = sha256(cat(pad(&quot;qvitrn-rev-key3&quot;), contract, account, oneTime));
+const zero = new Uint8Array(32);
+const intent = keccak_256(cat(pad(&quot;qvitrn-hybrid-3&quot;), pad(&quot;midnight-preview&quot;), contract, account, pad(&quot;qvitrn&quot;), pad(&quot;fungible&quot;),
+  pad(&quot;state-0&quot;), zero, zero, pad(&quot;issue&quot;), word, pad(&quot;nonce-0&quot;), nextKey));
+
+console.log(&quot;Mode 1 keyOf (Keccak-256):&quot;, hex(mode1KeyOf));
+console.log(&quot;Mode 2 keyOf (SHA-256):   &quot;, hex(mode2KeyOf));
+console.log(&quot;Mode 1 intent, issue &quot; + AMOUNT + &quot;:&quot;, hex(intent));
+</code></pre></div>
+    <h4>Python (pycryptodome in a virtual environment)</h4>
+    <div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>python3 -m venv .venv
+. .venv/bin/activate
+pip install pycryptodome
+# save the script below as check.py, then:
+python check.py</code></pre></div>
+    <div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-python"># Q-VITRN test-value check (Python 3.9+). Needs: pip install pycryptodome (inside a venv)
+# Change the test values below to try your own. Use test values only.
+import hashlib
+from Crypto.Hash import keccak
+
+# ---- test values (published dummy values; change them to try your own) ----
+CONTRACT_HEX = &quot;11&quot; * 32   # test value: 32-byte contract id, as hex
+ACCOUNT_NAME = &quot;account-a&quot; # test value: account name (UTF-8, at most 32 bytes)
+ONE_TIME_HEX = &quot;07&quot; * 32   # test value: 32-byte one-time code, as hex
+NEXT_KEY_HEX = &quot;22&quot; * 32   # test value: 32-byte next commitment, as hex
+AMOUNT = 25                # test value: amount for the issue intent
+# ----------------------------------------------------------------------------
+
+def keccak256(b):
+    h = keccak.new(digest_bits=256)
+    h.update(b)
+    return h.digest()
+
+def pad(s):
+    b = s.encode()
+    return b + bytes(32 - len(b))
+
+contract, account = bytes.fromhex(CONTRACT_HEX), pad(ACCOUNT_NAME)
+one_time, next_key = bytes.fromhex(ONE_TIME_HEX), bytes.fromhex(NEXT_KEY_HEX)
+
+# wordOf(n): Keccak-256 of n as 8 bytes, little-endian
+word = keccak256(AMOUNT.to_bytes(8, &quot;little&quot;))
+
+mode1_key_of = keccak256(pad(&quot;qvitrn-hybrid-key3&quot;) + contract + account + one_time)
+mode2_key_of = hashlib.sha256(pad(&quot;qvitrn-rev-key3&quot;) + contract + account + one_time).digest()
+zero = bytes(32)
+intent = keccak256(pad(&quot;qvitrn-hybrid-3&quot;) + pad(&quot;midnight-preview&quot;) + contract + account + pad(&quot;qvitrn&quot;) + pad(&quot;fungible&quot;)
+                   + pad(&quot;state-0&quot;) + zero + zero + pad(&quot;issue&quot;) + word + pad(&quot;nonce-0&quot;) + next_key)
+
+print(&quot;Mode 1 keyOf (Keccak-256):&quot;, mode1_key_of.hex())
+print(&quot;Mode 2 keyOf (SHA-256):   &quot;, mode2_key_of.hex())
+print(&quot;Mode 1 intent, issue %d:&quot; % AMOUNT, intent.hex())
+</code></pre></div>
+  </div>
+  <div class="prose"><h3>III.2 Recompute keyOf and the intent with your own tools</h3>
+<p><code>keyOf</code> and the intent are plain Keccak-256 over concatenated 32-byte words in Mode 1, Grade 2 and the hybrid-4s/5/6/7 profiles. Mode 2 uses the same byte layout with SHA-256 (Part II, step II.5). Text fields are UTF-8, right-padded with zero bytes to 32 bytes. <code>wordOf(n)</code> is Keccak-256 of <code>n</code> as 8 bytes, little-endian.</p>
+<p><strong>Python, with <code>pycryptodome</code> (observed: all three values match).</strong> Needs <code>pip install pycryptodome</code> in an activated virtual environment (III.1):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-python">from Crypto.Hash import keccak
+
+def k(b):
+    h = keccak.new(digest_bits=256); h.update(b); return h.hexdigest()
+
+def pad(s):
+    b = s.encode(); return b + bytes(32 - len(b))
+
+contract = bytes.fromhex(&quot;11&quot; * 32)
+account  = pad(&quot;account-a&quot;)
+secret   = bytes.fromhex(&quot;07&quot; * 32)
+print(&quot;keyOf &quot;, k(pad(&quot;qvitrn-hybrid-key3&quot;) + contract + account + secret))
+# c734ab741ad984e219cdc421591e4ac82c10d9f1133167a6c0ff99c56ca139f1
+
+w25 = bytes.fromhex(k((25).to_bytes(8, &quot;little&quot;)))
+print(&quot;wordOf&quot;, w25.hex())
+# 545bd83f11ea144bbad616cbd6b3b7bdc1bce29111f4d03e2c9b894750ed57ea
+
+nxt, z = bytes.fromhex(&quot;22&quot; * 32), bytes(32)
+intent = (pad(&quot;qvitrn-hybrid-3&quot;) + pad(&quot;midnight-preview&quot;) + contract + account
+          + pad(&quot;qvitrn&quot;) + pad(&quot;fungible&quot;) + pad(&quot;state-0&quot;) + z + z
+          + pad(&quot;issue&quot;) + w25 + pad(&quot;nonce-0&quot;) + nxt)
+print(&quot;intent&quot;, k(intent))
+# 9f89be7b2ded2fa22c6a7d2891141a77315828f4b1d10e30c72fe40df445b72a</code></pre></div>
+<p><strong>JavaScript:</strong> <code>scripts/keyof.mjs</code> is a dependency-light port that uses only <code>keccak_256</code> from <code>@noble/hashes</code>. It can also compute a commitment for your own test inputs:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">node scripts/keyof.mjs --contract 1111111111111111111111111111111111111111111111111111111111111111 --account account-a --secret 0707070707070707070707070707070707070707070707070707070707070707
+# c734ab741ad984e219cdc421591e4ac82c10d9f1133167a6c0ff99c56ca139f1</code></pre></div>
+<p>Use test values only. Never pass a live secret on a command line.</p>
+<p><strong>Solidity (observed with solc 0.8.26 in a local in-memory EVM: matches <code>c734ab74…</code>):</strong> <code>bytes32(&quot;…&quot;)</code> is left-aligned and zero-padded, which is the same as <code>pad</code>. So the commitment is:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-solidity">bytes32 commitment = keccak256(abi.encodePacked(
+    bytes32(&quot;qvitrn-hybrid-key3&quot;), contractId, bytes32(&quot;account-a&quot;), secret
+));</code></pre></div>
+<p>For <code>wordOf</code>, reverse the 8 bytes of <code>uint64(amount)</code> into little-endian order before hashing.</p>
+<p><strong>Solidity, the full Mode 1 intent (13 words).</strong> Observed: with solc 0.8.26, this file compiles when <code>viaIR</code> and the optimizer are on, and running it in a local in-memory EVM returns <code>c734ab74…</code>, <code>545bd83f…</code> and <code>9f89be7b…</code>, the three published vectors. Compiled with the default settings, it stops with <code>Stack too deep. Try compiling with --via-ir</code>, so compile it with <code>solc --via-ir --optimize QVitrnVectors.sol</code>.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-solidity">// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.20;
+
+contract QVitrnVectors {
+    function keyOf(bytes32 contractId, bytes32 account, bytes32 secret) public pure returns (bytes32) {
+        return keccak256(abi.encodePacked(bytes32(&quot;qvitrn-hybrid-key3&quot;), contractId, account, secret));
+    }
+
+    function wordOf(uint64 n) public pure returns (bytes32) {
+        bytes8 le;
+        for (uint256 i = 0; i &lt; 8; i++) {
+            le |= bytes8(uint64(uint8(n &gt;&gt; (8 * i))) &lt;&lt; (56 - 8 * i));
+        }
+        return keccak256(abi.encodePacked(le));
+    }
+
+    function intentIssue25(bytes32 contractId, bytes32 account, bytes32 nextKey) public pure returns (bytes32) {
+        return keccak256(abi.encodePacked(
+            bytes32(&quot;qvitrn-hybrid-3&quot;),
+            bytes32(&quot;midnight-preview&quot;),
+            contractId,
+            account,
+            bytes32(&quot;qvitrn&quot;),
+            bytes32(&quot;fungible&quot;),
+            bytes32(&quot;state-0&quot;),
+            bytes32(0),
+            bytes32(0),
+            bytes32(&quot;issue&quot;),
+            wordOf(25),
+            bytes32(&quot;nonce-0&quot;),
+            nextKey
+        ));
+    }
+}</code></pre></div>
+<p>This reproduces the Mode 1 (Keccak-256) vectors. For Mode 2, use <code>sha256</code> in place of <code>keccak256</code> and the Mode 2 domain strings (Part II, step II.5).</p>
+<p><strong>Use the refusals as your acceptance tests.</strong> A conforming implementation on any chain must refuse each of these:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Refusal</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>empty next key</td>
+<td>a move must commit to a real next secret</td>
+</tr>
+<tr>
+<td>reused commitment</td>
+<td>the next key can&#39;t equal the current one</td>
+</tr>
+<tr>
+<td>cross-contract commitment</td>
+<td>the contract address is inside the hash</td>
+</tr>
+<tr>
+<td>other profile&#39;s domain</td>
+<td>the domain string is inside the hash</td>
+</tr>
+<tr>
+<td>other account</td>
+<td>the account id is inside the hash</td>
+</tr>
+</tbody></table></div>
+<p>The JSON vectors are in <code>checker/vectors-hybrid3.json</code>.</p>
+</div>
+</section>
+
+<section id="v-roadmap" class="view hidden">
+  <article class="prose"><h2>Roadmap</h2>
+<p>Q-VITRN is live on Midnight Preview, with 111 verifiable on-chain records and the full verify, build and transfer toolchain in place. These are the next milestones:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>What it brings</th>
+<th>Groundwork already in place</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>External audit</strong></td>
+<td>an independent security review of the circuits, custody library and tooling</td>
+<td>audit scope (<code>docs/audit-scope.md</code>), bounty scope (<code>docs/bounty-scope.md</code>), repository audit (<code>docs/AUDIT.md</code>), threat model (<code>docs/threat-model.md</code>) and the 118-test suite</td>
+</tr>
+<tr>
+<td><strong>Pilot</strong></td>
+<td>a pilot deployment using the standard end to end</td>
+<td>locked-rule contracts (Grade 2, hybrid-6), store-first custody, sealed backups and the evidence checker</td>
+</tr>
+<tr>
+<td><strong>Preprod</strong></td>
+<td>the profiles running on Midnight&#39;s pre-production network</td>
+<td><code>npm run preprod:qualify</code>, and network guards that are configured per environment</td>
+</tr>
+<tr>
+<td><strong>Mainnet</strong></td>
+<td>live assets protected by the post-quantum hybrid shield</td>
+<td>the versioning rule, so every mainnet profile ships as a fixed, evidence-backed contract</td>
+</tr>
+<tr>
+<td><strong>Grade 2 dual control</strong></td>
+<td>each officer&#39;s approval built and submitted by a separate party, so the two officers act independently</td>
+<td>Grade 2&#39;s two-officer mint and committee lock, governance-1&#39;s two-officer upgrade circuits, and the Grade 2s profile</td>
+</tr>
+<tr>
+<td><strong>Receipt v1 encoding rule</strong></td>
+<td>a written rule for how a 32-byte contract id is written in receipt JSON, so every porter encodes it the same way</td>
+<td>receipt v1 (<code>scripts/refclient/receipt.mjs</code>, <code>docs/ENVELOPE-OPS.md</code>) accepts 32 raw bytes or a text name padded to 32 bytes; its fixtures use text names such as <code>contract-token</code></td>
+</tr>
+<tr>
+<td><strong>Phone wallet</strong></td>
+<td>holding and moving Q-VITRN assets from a phone</td>
+<td>the desktop custody library (store-first, OS keychain support, AES-256-GCM sealed backups, <code>custody:restore</code>) and the desk interface</td>
+</tr>
+<tr>
+<td><strong>Reference EVM contract</strong></td>
+<td>a reference contract on an EVM test environment with the same rotating hash lock</td>
+<td><code>keyOf</code> and the intent already reproduce byte for byte in Solidity (Part III, section III.2)</td>
+</tr>
+</tbody></table></div>
+<p>The standard itself grows by new profiles. When Midnight&#39;s proving stack gains a native post-quantum verification path, a native-PQ profile joins the family as a new row with its own evidence, without disturbing any deployed contract.</p>
+</article>
+</section>
+
+<section id="v-build" class="view hidden">
+  <div class="prose">
+    <h2>Build on a profile</h2>
+    <p>Each profile is one contract design with its own domain strings and evidence. Pick a starting profile, compile it with Compact 0.37.0 from the reference repository, and use the notes to port the same pattern to another chain.</p>
+    <p class="row small">Show:
+      <button type="button" class="filter active" data-ed="all">All profiles</button>
+      <button type="button" class="filter" data-ed="yes">Ed25519 verified in the circuit</button>
+      <button type="button" class="filter" data-ed="word">Verifier word ed25519 in the binding</button>
+      <button type="button" class="filter" data-ed="none">Hash lock</button>
+    </p>
+  </div>
+  <div id="profiles"></div>
+  <div class="prose"><h3>III.4 Bringing the shield to your ecosystem</h3>
+<p>The shield is a pattern any chain can host if it can check a <strong>hash preimage</strong> and a <strong>signature over the full intent</strong> in the same transaction, and store one 32-byte commitment per account.</p>
+<div class="diagram"><pre class="mermaid">flowchart LR
+    A[&quot;Account state&lt;br/&gt;commitment = keccak(domain‖contract‖account‖secret)&quot;] --&gt; B{&quot;Move request&quot;}
+    B --&gt; C[&quot;Check: keccak(domain‖contract‖account‖secret) = commitment&quot;]
+    B --&gt; D[&quot;Check: signature over intent digest&quot;]
+    C --&gt; E{&quot;Both pass?&quot;}
+    D --&gt; E
+    E -- yes --&gt; F[&quot;Store nextKey, apply asset change&quot;]
+    E -- no --&gt; G[&quot;Revert: nothing moves&quot;]</pre></div>
+<p><strong>The adoption checklist</strong> (the same rules the Midnight profiles enforce):</p>
+<ol>
+<li>Store one commitment per account: <code>keccak256(domain ‖ contract ‖ account ‖ secret)</code>, with your own profile domain string.</li>
+<li>On every move, require the preimage and check it against the commitment.</li>
+<li>Require a signature over a digest of the full intent: chain, contract, account, asset, token, previous state, recipient, data, op, amount, nonce and next key.</li>
+<li>Require a next key that is not empty and not equal to the current commitment, and store it in the same state change.</li>
+<li>Bind the contract address and chain id into both hashes, so nothing replays across contracts or chains.</li>
+<li>Give every behavior change a new profile id. Never edit a deployed profile.</li>
+<li>Lock upgrade authority, or put it under explicit governance, before any asset is created.</li>
+<li>Store the next secret ahead of the proof: write and seal it before building the transaction.</li>
+<li>Publish vectors, and publish an evidence file that anyone can re-check against your chain.</li>
+</ol>
+<p><strong>How the pattern maps onto common hosts.</strong> This is a design mapping: the reference repository contains the Midnight implementation, and the rows below show how each host expresses the same two checks.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Host</th>
+<th>Hash half</th>
+<th>Signature half</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>EVM chains</strong></td>
+<td><code>keccak256</code> is native, so the commitment and intent recompute byte for byte as in III.2</td>
+<td>when you mirror one of the profiles that verify Ed25519 in the circuit (Mode 1, Mode 2, Grade 2, hybrid-4s, hybrid-5, hybrid-6, hybrid-7, hybrid-7b, nft-auth-1), the contract verifies Ed25519 over the intent digest, or binds the account&#39;s native transaction signature to the same digest. Mode 2 uses SHA-256, which EVM chains provide natively. A port of the hash-lock asset profiles (token-1, fungible-1, nft-1, sft-et-1, governance-1) enforces the rotating preimage and needs no Ed25519 verifier</td>
+<td>a reveal-style port exposes the preimage while the transaction is pending; bind the new commitment and the intent in the same call, or use commit-reveal</td>
+</tr>
+<tr>
+<td><strong>Hedera</strong></td>
+<td>via the EVM-compatible smart contract service, as for EVM chains</td>
+<td>Hedera accounts already support Ed25519 keys, so the same key type can authorize the move</td>
+<td>the commitment and rotation logic live in the contract</td>
+</tr>
+<tr>
+<td><strong>Starknet</strong></td>
+<td>Cairo&#39;s core library provides Keccak-256. Keep the byte order identical to the vectors</td>
+<td>the account abstraction model lets the account contract enforce the hash lock and the signature together</td>
+<td>validate against <code>checker/vectors-hybrid3.json</code> before deploying</td>
+</tr>
+</tbody></table></div>
+<p>On Midnight, the secret is a zero-knowledge witness: it never leaves the prover, and the transaction carries only the zk proof and the next commitment to the chain.</p>
+<p><strong>Test it the Q-VITRN way on your chain:</strong> reproduce the three vectors, implement the five refusals as failing tests, run one register-issue-transfer cycle on your chain&#39;s test environment, and publish the evidence file in the III.3 shape.</p>
+</div>
+</section>
+
+<section id="v-hold" class="view hidden">
+  <div class="prose">
+    <h2>Hold: wallet, faucet and transfer</h2>
+    <p>These steps run on your own computer with the reference repository. <strong>This app never asks for your recovery phrase or keys. Your wallet keeps them.</strong></p>
+    <h3>I.3 What a wallet does, and how a developer sets one up with you</h3>
+<p>This section explains what a wallet does. Setting one up and sending with it is something a developer does, or does with you, following Part II. To read and verify, you don&#39;t need a wallet at all. Here is what each piece does, in plain words:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Plain words</th>
+<th>What it&#39;s for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Fee wallet</strong></td>
+<td>Your Midnight wallet. It has a public address that starts with <code>mn_addr_preview1…</code> and a private seed that never leaves your computer</td>
+<td>It pays the network fees</td>
+</tr>
+<tr>
+<td><strong>tNIGHT</strong></td>
+<td>Free test coins for the Midnight Preview network</td>
+<td>Held in the fee wallet, they generate Dust</td>
+</tr>
+<tr>
+<td><strong>Dust</strong> (shown as tDUST on Preview)</td>
+<td>The fuel Midnight uses to pay fees. Your wallet&#39;s NIGHT generates it automatically after a one-time registration</td>
+<td>Every transaction spends a little Dust</td>
+</tr>
+<tr>
+<td><strong>Faucet</strong></td>
+<td>A website that gives out free test coins: <a href="https://faucet.preview.midnight.network/" target="_blank" rel="noopener noreferrer">https://faucet.preview.midnight.network/</a></td>
+<td>It&#39;s how you get started without spending anything</td>
+</tr>
+<tr>
+<td><strong>Q-VITRN account</strong></td>
+<td>An entry inside a Q-VITRN contract, protected by your signature key plus the rotating one-time secret</td>
+<td>This is where your tokens live, behind the shield</td>
+</tr>
+<tr>
+<td><strong>Custody store</strong></td>
+<td>A protected file on the computer that runs the sender, plus an encrypted backup sealed with a passphrase</td>
+<td>It keeps your next secret safe before every move</td>
+</tr>
+</tbody></table></div>
+<p><strong>What a developer does, in plain words:</strong></p>
+<ol>
+<li><strong>Create the wallet.</strong> A developer-friendly command (<code>npm run tester:init</code>, Part II) makes a fresh wallet and two Q-VITRN accounts. It shows you only the public address. The secret seed goes into a private file on your computer.</li>
+<li><strong>Get test coins.</strong> Open the faucet in your browser, paste the public <code>mn_addr_preview1…</code> address (not a shielded or Dust address), solve the captcha and submit. Each request sends 5,000 tNIGHT, which usually arrives within a couple of minutes. If you already use a Midnight wallet such as Lace set to Preview, you can send tNIGHT from it instead. You never need to export its seed.</li>
+<li><strong>Let the wallet make fuel.</strong> The run registers your coins for Dust and waits until there is enough to pay fees.</li>
+<li><strong>Create, receive and send.</strong> The run creates your own token contract, locks it so its rules can never be changed, issues 100 tokens and sends 40 to the second account. Every move uses the signature plus a fresh one-time secret.</li>
+<li><strong>Get your receipts.</strong> It writes one evidence file with every transaction id and block, which anyone can check exactly as you did in I.2.</li>
+</ol>
+<p>A Midnight wallet such as Lace can hold the <strong>fee wallet</strong>: it keeps the tNIGHT and the tDUST that pay fees, and it can send tNIGHT to the fee-wallet address. Q-VITRN balances live as accounts inside the Q-VITRN contract. A holder&#39;s own Mode 1 or Mode 2 balance comes from <code>npm run read-preview</code>. On the desk, the Sample tab shows balances only for the four Grade 2 sample holders, and the Hold tab reads no balance.</p>
+<p>A developer follows these steps with Part II, step II.4, which is a handful of commands. At the end, you can check every receipt together, exactly as in I.2.</p>
+<h3>II.4 From wallet to a transfer of your own (about 30 to 90 minutes, mostly waiting)</h3>
+<p><strong>Why:</strong> you run the whole life of a Q-VITRN asset yourself. You create a wallet, deploy your own contract, lock it, register accounts, issue and transfer, and walk away with public receipts.</p>
+<p>This step deploys <strong>your own</strong> Mode 1 contract from the same <code>contracts/qvitrn-hybrid-3.compact</code> source. It never touches the reference contracts.</p>
+<p><strong>1. Make a private folder and a passphrase.</strong> The passphrase seals your encrypted backups (PBKDF2-SHA-256 + AES-256-GCM). Keep it safe, because nobody can reset it.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">mkdir -p ~/.qvitrn &amp;&amp; chmod 700 ~/.qvitrn
+(umask 077 &amp;&amp; head -c 24 /dev/urandom | base64 &gt; ~/.qvitrn/pass.txt) &amp;&amp; chmod 600 ~/.qvitrn/pass.txt</code></pre></div>
+<p><strong>2. Build the proving keys and start the proof server.</strong> The proof server sees your secrets, so it runs on your own machine and is bound to 127.0.0.1. If you already built the keys in II.3, skip the compile command.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run compile:mode1:keys
+docker run -d --name proof-server -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2
+npm run proof-server:check        # expected: PASS proof server 9.0.2 at http://127.0.0.1:6300</code></pre></div>
+<p>Start Docker and the proof server before running the check. With no proof server listening, <code>proof-server:check</code> keeps retrying for about 90 seconds before it prints its FAIL line.</p>
+<p><strong>3. Create the wallet and accounts.</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run tester:init</code></pre></div>
+<p>Expected (from <code>SETUP.md</code>; your address and stamp differ):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>fee wallet file: /home/you/.qvitrn/wallet.json (created, mode 0600)
+fee wallet Preview address: mn_addr_preview1…
+Fund it with tNIGHT at https://faucet.preview.midnight.network/ (paste that address), or send tNIGHT to it from any
+Preview wallet you already have (Lace set to Preview works; you do not need to export its seed).
+tester file: /home/you/.qvitrn/tester.json: accounts holder-&lt;stamp&gt;, recipient-&lt;stamp&gt;
+Next: npm run tester:run   (stops with the address again if the fee wallet has no tNIGHT yet; otherwise registers it for Dust and runs)</code></pre></div>
+<p>The command makes no network call. It creates one fee wallet and two Mode 1 accounts, <code>holder-…</code> (the issuer) and <code>recipient-…</code>, each with a name and an Ed25519 key. Both files have mode 0600, are never printed and are never overwritten, and only the public address is shown.</p>
+<p><strong>4. Fund the wallet.</strong> Paste the <code>mn_addr_preview1…</code> address into <a href="https://faucet.preview.midnight.network/" target="_blank" rel="noopener noreferrer">https://faucet.preview.midnight.network/</a>. Each request sends 5,000 tNIGHT, 50 times the run&#39;s 100 tNIGHT minimum. Keep the whole amount in the fee wallet, because Dust is generated from the NIGHT it holds.</p>
+<p><strong>5. Run it.</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">QVITRN_PASSPHRASE_FILE=~/.qvitrn/pass.txt npm run tester:run</code></pre></div>
+<p>What the run does, in order (<code>scripts/tester/tester-run.mjs</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Guards</td>
+<td>Checks the network is <code>preview</code>, the proof server is <code>9.0.2</code> on 127.0.0.1, there is enough memory, and the tester file exists</td>
+<td>Nothing is sent unless the setup is right</td>
+</tr>
+<tr>
+<td>Dust</td>
+<td>Registers the fee wallet&#39;s own NIGHT for Dust and waits for 1 Dust</td>
+<td>Fees on Midnight are paid in Dust</td>
+</tr>
+<tr>
+<td>Deploy</td>
+<td>Deploys a fresh Mode 1 contract with <code>holder</code> as the only issuer</td>
+<td>It&#39;s your contract, separate from the reference ones</td>
+</tr>
+<tr>
+<td>Seal and lock</td>
+<td>Seals the deploy key in an encrypted backup, reads it back, then replaces the maintenance committee with an empty one and confirms length 0 on the indexer</td>
+<td>Your contract&#39;s rules become permanent before any token exists</td>
+</tr>
+<tr>
+<td>Register</td>
+<td>Registers <code>holder</code> and <code>recipient</code>. Each opening secret is stored and sealed before its proof starts</td>
+<td>Store-first custody</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td><code>holder</code> issues 100 tokens, which is allowed only once the lock is confirmed</td>
+<td>No asset exists on an unlocked contract</td>
+</tr>
+<tr>
+<td>Transfer</td>
+<td><code>holder</code> sends 40 to <code>recipient</code>, with the next secret stored and sealed before the proof</td>
+<td>The shield in action</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td>Writes one record to <code>evidence/runs-YYYY-MM-DD.json</code></td>
+<td>Your public receipts</td>
+</tr>
+</tbody></table></div>
+<p>Expected layout (from <code>SETUP.md</code>; ids, blocks and amounts differ):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>… preview ok; proof server 9.0.2 on http://127.0.0.1:6300; 16.0 GB RAM+swap
+… fee wallet mn_addr_preview1…: NIGHT 5000000000, Dust 0
+… dust-register fee-wallet tx 00… block … hash …
+… deploy holder-&lt;stamp&gt; tx 00… block … hash …
+… deploy key sealed for &lt;8 hex&gt;… (read back and decrypted)
+… lock-authority fee-wallet tx 00… block … hash …
+… authority locked: maintenance committee length 0 on &lt;8 hex&gt;…
+… register holder-&lt;stamp&gt; tx 00… block … hash …
+… register recipient-&lt;stamp&gt; tx 00… block … hash …
+… issue holder-&lt;stamp&gt; tx 00… block … hash …
+… transfer holder-&lt;stamp&gt; tx 00… block … hash …
+… DONE contract &lt;64 hex&gt;; evidence evidence/runs-YYYY-MM-DD.json. Verify: npm run check-evidence</code></pre></div>
+<p>Waits: up to 60 minutes for Dust (usually much less once the registration lands), up to 15 minutes for the deploy, and up to 10 minutes for each register or spend to show on the indexer. A re-run continues where the previous one stopped. It never deploys a second contract and never replaces a pending secret.</p>
+<p><strong>6. Check your receipts.</strong></p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run check-evidence</code></pre></div>
+<p>Expected for your file: <code>tester file runs-YYYY-MM-DD.json: N tx found, 0 problem(s)</code>, then one <code>ok … | block … | hash …</code> line per transaction.</p>
+<p><strong>7. Keep going with single calls</strong> (the fee wallet pays):</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">npm run spend -- register --account holder-…
+npm run spend -- issue --account holder-… --amount 5
+npm run spend -- transfer --account holder-… --to recipient-… --amount 1</code></pre></div>
+<p><strong>8. Restore on another machine.</strong> Your sealed backups and your passphrase are enough:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code class="lang-sh">QVITRN_PASSPHRASE_FILE=~/.qvitrn/pass.txt npm run custody:restore -- --from &lt;folder with the sealed files&gt; --contract &lt;your contract address&gt;</code></pre></div>
+<p>If a run stopped after the deploy but before the lock, <code>npm run tester:lock -- --contract &lt;address&gt;</code> completes the lock from the sealed deploy key with the same passphrase.</p>
+<p><strong>Prefer a hosted runner?</strong> <code>.github/workflows/tester-run.yml</code> runs the same single-wallet flow on GitHub Actions (manual dispatch: type <code>preview</code> to confirm). It starts the proof server, adds swap and compiles the keys for you. It reads three repository secrets: <code>QVITRN_WALLET_SEED</code>, <code>QVITRN_TESTER_JSON</code> and <code>QVITRN_PASSPHRASE</code>.</p>
+
+  </div>
+</section>
+
+<section id="v-prove" class="view hidden">
+  <article class="prose">
+    <h2>Prove: proving stays on your machine</h2>
+    <p class="chip chip--notfound" role="note"><span class="chip__text">Proof server: a one-time helper on your computer</span></p>
+    <p>The proof server builds the zero-knowledge proof for each move. It sees the witnesses (your current secret, your next secret and your signature), so it runs on your own computer, bound to 127.0.0.1.</p>
+    <div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre><code>npm run compile:mode1:keys
+docker run -d --name proof-server -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2
+npm run proof-server:check        # expected: PASS proof server 9.0.2 at http://127.0.0.1:6300</code></pre></div>
+    <p>Start Docker and the proof server before running the check. With no proof server listening, <code>proof-server:check</code> keeps retrying for about 90 seconds before it prints its FAIL line.</p>
+    <h3>Before every send</h3>
+    <ul>
+      <li>The network is <code>preview</code>.</li>
+      <li>The proof server is version 9.0.2 on 127.0.0.1, on this computer.</li>
+      <li>The machine has enough memory for proving.</li>
+      <li>The next secret is stored and sealed before any proof starts (store-first).</li>
+      <li>For a new contract: deploy → seal the deploy key → lock the committee to empty → read the lock back → then create assets.</li>
+    </ul>
+    <p>The full run is in the guide, <a href="#ii4-wallet-to-first-transfer-about-30-to-90-minutes-mostly-waiting" data-goto="ii4-wallet-to-first-transfer-about-30-to-90-minutes-mostly-waiting">step II.4</a>.</p>
+  </article>
+</section>
+
+</main>
+<footer>
+  <p><strong>This app never asks for your recovery phrase or keys. Your wallet keeps them.</strong></p>
+  <p>Reference repository: <a href="https://github.com/BikramBiswas786/qvitrn-mode1" target="_blank" rel="noopener noreferrer">BikramBiswas786/qvitrn-mode1</a> · Proposal: <a href="https://github.com/midnightntwrk/midnight-improvement-proposals/pull/462" target="_blank" rel="noopener noreferrer">MIP #462</a> · Midnight Preview</p>
+  <p>Q-VITRN is designed and maintained by Bikram Biswas.</p>
+</footer>
+<div id="tip" role="tooltip" class="tip hidden"></div>
+<div id="uiToast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+
+<script>
+(function () {
+  var vaults = [
+    ["firewall-v2 21 tADA", "addr_test1wp4f2t45tgwza58ue2a00zcum8am7alkcp7re5ssr6e7yqg9y6x24", "2026-12-30T06:44:37Z"],
+    ["original 25 tADA", "addr_test1wpmfxupj02pkjekspyu5xuwnfxtgk5waf80e8nvcdrntfaq9lmttp", "2026-12-27T21:23:14Z"]
+  ];
+  function fill() {
+    var body = document.getElementById("vaultRows");
+    if (!body || body.dataset.filled) return;
+    body.dataset.filled = "1";
+    vaults.forEach(function (v) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + v[0] + "</td><td>" + v[2] + "</td><td>checking Koios…</td>";
+      body.appendChild(tr);
+      fetch("https://preprod.koios.rest/api/v1/address_utxos", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ _addresses: [v[1]] })
+      }).then(function (r) { return r.json(); }).then(function (rows) {
+        var ada = rows.reduce(function (s, row) { return s + Number(row.value); }, 0) / 1e6;
+        var alive = Date.now() < Date.parse(v[2]);
+        tr.lastElementChild.textContent = rows.length + " outputs, " + ada + " tADA, " + (alive ? "alive" : "silent");
+      }).catch(function () {
+        tr.lastElementChild.textContent = "Koios did not answer in this browser";
+      });
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#nav button");
+    if (b && b.dataset.view === "vaults") fill();
+  });
+  if (location.hash === "#/vaults") fill();
+})();
+</script>
+
+</body>
+</html>
+<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="e1d8ebf2-e5a2-4fd6-bf2a-ca0e3fb8e6d0" data-app-host="app.netlify.com" data-account-tier="free"></script>
