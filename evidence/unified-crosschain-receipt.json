@@ -1,0 +1,103 @@
+{
+  "schema": "receipt-v1",
+  "product": "quantum-migration-shield",
+  "cardanoCheck": "indexer-attested",
+  "not": [
+    "a trustless light client",
+    "a Midnight transaction",
+    "a spend of a frozen contract",
+    "mainnet"
+  ],
+  "frozen": {
+    "mode1": "f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c",
+    "firewall": "6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201"
+  },
+  "sourceChain": {
+    "name": "cardano-preprod",
+    "lock": "75819d8447ff02e3966e9c88db18975fc8dddc5388ce5325c4295f6413f0986d",
+    "recover": "02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919",
+    "keelDigest": "faaffac2408b90269b4b997cbaefc5e255271aa2a376858d9242cc0c318f260f",
+    "firewall": "6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201",
+    "confirmedOnKoios": true
+  },
+  "bridgeBinding": {
+    "midnightBound": "08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4",
+    "formula": "keccak256(pad32(firewallHash) || keelDigest)"
+  },
+  "targetChain": {
+    "name": "midnight-preview",
+    "contract": "f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c",
+    "profile": "qvitrn-hybrid-3",
+    "submitted": false,
+    "intentWord9": "data",
+    "intentWord9Data": "08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4",
+    "intentHash": "3666b1506686d6fa29fb9afdb8fa170ff7fa0c621b60b6ecef26b6ffa4c5d6ba",
+    "words": [
+      {
+        "word": 1,
+        "name": "domain",
+        "hex": "71766974726e2d6879627269642d330000000000000000000000000000000000"
+      },
+      {
+        "word": 2,
+        "name": "chain",
+        "hex": "6d69646e696768742d7072657669657700000000000000000000000000000000"
+      },
+      {
+        "word": 3,
+        "name": "contract",
+        "hex": "f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c"
+      },
+      {
+        "word": 4,
+        "name": "account",
+        "hex": "6b65656c2d7265636f7665727900000000000000000000000000000000000000"
+      },
+      {
+        "word": 5,
+        "name": "asset",
+        "hex": "71766974726e0000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "word": 6,
+        "name": "kind",
+        "hex": "6461746100000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "word": 7,
+        "name": "state",
+        "hex": "73746174652d3000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "word": 8,
+        "name": "recipient",
+        "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "word": 9,
+        "name": "data",
+        "hex": "08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4"
+      },
+      {
+        "word": 10,
+        "name": "op",
+        "hex": "646174612d736574000000000000000000000000000000000000000000000000"
+      },
+      {
+        "word": 11,
+        "name": "amount",
+        "hex": "011b4d03dd8c01f1049143cf9c4c817e4b167f1d1b83e5c6f0f10d89ba1e7bce"
+      },
+      {
+        "word": 12,
+        "name": "nonce",
+        "hex": "6e6f6e63652d3000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "word": 13,
+        "name": "nextKey",
+        "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  }
+}
