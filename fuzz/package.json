@@ -1,0 +1,8 @@
+{
+  "name": "keel-fuzz",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@noble/hashes": "1.8.2"
+  }
+}
