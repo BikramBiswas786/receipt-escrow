@@ -21,7 +21,7 @@ Live on Cardano preprod:
 - Seal, 20 tADA, same payout rule, until 2026-12-27 19:28 UTC.
 - A 1-byte WOTS probe, 20 tADA. It is not the firewall. It does not bind a recipient.
 
-The scaffold is in `archive/` and is not the current `aiken check`. The last full run before that move was 74 checks, 0 failures. `forge test` is 19 tests. One BLAKE2b chain-1 `recover` measured 3,931,982 gas. The keccak `verifyRecover` measured 141,288 gas. The routed keccak `recover` measured 234,622 gas. Not deployed on an EVM.
+The scaffold is in `archive/` and is not the current `aiken check`. The EVM plugin is in `archive/evm/` and is not the product.
 
 A local software 2-of-3 share split prints a public custody view and does not print the seed: `node off-chain/scripts/firewall-cli.mjs ceremony`. `pkcs11` refuses without a module. That refusal is not an HSM.
 

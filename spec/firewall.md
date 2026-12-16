@@ -20,7 +20,7 @@ Cardano’s transaction id commits to the redeemers, so a signature carried insi
 
 Hash is blake2b-256. Winternitz uses w = 16: 64 nibbles plus a 3-nibble checksum, 67 chains. Verification walks each chain from head to tail. It does not index a list of 67 elements. A full check is about 1.15B CPU and 3.6M memory, under the preprod cap.
 
-Keccak was measured and did not fit that cap, so the signature stayed blake2b-256. `evm/KeelFirewall.sol` checks the same walk on chain 1, with the amount in wei and `start` checked against `block.timestamp`. Foundry accepts the chain-1 signature and rejects the chain-0 signature. One `recover` measured 3,931,982 gas. The contract is not deployed, and it does not share the preprod used-mask. See [cross-chain.md](cross-chain.md).
+Keccak was measured and did not fit the Plutus cap, so the signature stayed blake2b-256. The EVM plugin that checked the same walk is in `archive/evm/` and is not the product.
 
 The cold-path signature check is `on-chain/lib/cold.ak`. The firewall calls `accepts`. That module is Winternitz. Replacing it would be a different verifier. This repository does not contain ML-DSA.
 

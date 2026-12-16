@@ -15,3 +15,5 @@ To type-check one again, move it back under `on-chain/validators/` or `on-chain/
 | `on-chain/lib/helpers.ak` | Test helpers used only by the shield, the seal, and the gift card. |
 
 The live product remains `on-chain/validators/firewall.ak`, `sponsor.ak`, and `continuity.ak`.
+
+`evm/` holds the keccak and BLAKE2b Foundry verifiers. They were a gas comparison. They are not deployed and they are not the product. `off-chain/` holds the parity scripts that fed them.

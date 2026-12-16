@@ -1,24 +1,30 @@
-# Continuity between a Cardano treasury and a Midnight hybrid token
+# Hash-based continuity between a Cardano treasury and Midnight
 
-Draft. Not submitted to the Midnight Foundation. No letter of intent. No schedule.
+Prototype for funding. Not submitted. No letter of intent.
 
-## The two projects
+## The two sides
 
-Keel is a Cardano preprod dead-man treasury. Q-VITRN is a Midnight Preview hybrid token. They are not the same ledger and this draft does not pretend they are.
+Keel is a Cardano preprod dead-man treasury. Recovery after silence is a Winternitz leaf over blake2b-256. Q-VITRN is the Midnight asset standard. A Q-VITRN spend is a Keccak-256 preimage plus an Ed25519 intent. The Compact proof is an elliptic-curve zk-SNARK.
 
-Q-VITRN, public review repo [qvitrn-mode1](https://github.com/BikramBiswas786/qvitrn-mode1):
+They are not the same ledger. The link is a hash.
 
-- A spend is a Keccak-256 preimage plus an Ed25519 signature in one Compact circuit.
-- hybrid-6 is deployed at `58cd0ce8382a5deec409cd81c26ca4162ac7567d0b2fb4dc87ae9e0011c342df`.
-- The Compact proof is an elliptic-curve zk-SNARK. That spend is not post-quantum end to end.
-- Q-VITRN status says Preprod is not ready. This draft does not deploy Compact onto Cardano.
+## The signal
 
-## The binding
+`attestKeel` in `midnight/keel_heartbeat.compact` takes the public Keel recovery digest and stores:
 
-`continuity.ak` on Cardano stores `blake2b` of `qvitrn-hybrid-6:<address>` and `blake2b` of an ML-DSA-65 public key. It moves only when the Keel firewall script is spent in the same transaction. That lets a Cardano treasury point at the Midnight hybrid standard without moving Midnight state.
+- the digest itself
+- `persistentHash([vaultId, digest])`, which is keccak-256 of those 32-byte fields
 
-Keel's cold path is Winternitz. ML-DSA-65 is the off-chain custody signature. Neither replaces Q-VITRN's Ed25519 gate.
+Cardano already stores `blake2b` of the Q-VITRN profile on the continuity lock. Midnight stores keccak of the Keel digest. Same public bytes, each chain's native hash. Neither side spends the other side's funds.
 
-## Still to fund
+## Half quantum, then post-quantum
 
-A Midnight-side check that the Cardano continuity commitment matches a Preview contract, and a Preprod deployment of Q-VITRN if that network is actually available. Neither is in this repository today.
+Today the authorization that crosses is hash-based. The chain proofs are not. When Midnight ships a lattice or hash-based proof, and Cardano ships a lattice verify, the same slots accept those signatures. The prototype is the slot and the indexed hash, not a claim that the ledgers are quantum-safe.
+
+## What funding builds
+
+A Midnight Preprod deployment of `attestKeel`, one indexed attestation against a live Keel recovery digest, and a public checker that recomputes both hashes from the same bytes.
+
+## Not in this proposal
+
+A bridge, a shared spent-mask, an on-chain lattice check, or a port of Compact onto Cardano.

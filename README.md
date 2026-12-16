@@ -8,27 +8,23 @@ The shield and the seal were the cardano-init envelopes: a Keccak-256 commitment
 
 The repository slug is `receipt-escrow` because that is the name [cardano-init](https://github.com/input-output-hk/cardano-init) v0.6.1 wrote on the first commit (`--on-chain aiken --off-chain meshjs --devnet yaci`). The product is Keel. ContractsLibrary Aiken `v0.2.0`.
 
-## Modules
+## Half-quantum cross-chain
 
-Three cold paths. Only the Cardano vault is deployed. The hash is chosen per chain because BLAKE2b-256 is native on Cardano and keccak256 is native on the EVM. Forcing one hash onto the other chain is what makes a full Winternitz check expensive. Neither path is ML-DSA.
+The chains have not upgraded. Cardano still requires an Ed25519 collateral. Midnight's proof is still an elliptic-curve zk-SNARK. The application layer is hash-based, which is the post-quantum part that exists today.
 
-### A. Cardano treasury firewall (BLAKE2b-256)
+| Layer | Today | When the host ships a lattice verify |
+| --- | --- | --- |
+| Cardano recovery | Winternitz over blake2b-256, 16 leaves | Same digest slot, lattice signature |
+| Midnight attestation | `attestKeel` stores the recovery digest and `keccak(vaultId \|\| digest)` | Same slot, lattice or hash-based proof |
+| Custody | ML-DSA-65 off-chain, `blake2b` of the public key on the continuity lock | On-chain check if CIP-0206 lands |
 
-`on-chain/validators/firewall.ak`, `sponsor.ak`, `on-chain/lib/wots256.ak`, `cold.ak`, `fewtime.ak`. Hot withdrawals use Ed25519 while the heartbeat is current. Cold recovery is BLAKE2b-256 Winternitz, 16 leaves, with `blake2b(deadline || salt)` and a sponsor input up to 2 tADA. This is the preprod vault below.
+`midnight/keel_heartbeat.compact` has `attestKeel`. It does not walk the Winternitz chains and it does not spend the vault. The hash is the signal that crosses.
 
-### B. EVM router (BLAKE2b-256 plugin, keccak256 default for an EVM-only key)
+```bash
+cd off-chain && node scripts/half-quantum.mjs
+```
 
-`evm/KeelFirewall.sol` is the policy router. `coldVerifier` starts as that contract, which runs BLAKE2b-256 through EIP-152 so the same signature algorithm as Cardano can be checked on an EVM. One `recover` on that path measured 3,931,982 gas.
-
-`evm/KeccakWotsVerifier.sol` is the EVM-native 67-chain, w = 16 check on the `keccak256` opcode. `setColdVerifier` points the router at it. Foundry measured `verifyRecover` at 141,288 gas and the routed `recover` (the staticcall plus the payout) at 234,622 gas. A BLAKE2b signature does not pass the keccak verifier. The router trusts the external verifier's boolean and does not compare roots. Nothing here is deployed.
-
-### C. Midnight heartbeat
-
-`midnight/keel_heartbeat.compact` proves a private note. It does not verify Winternitz and it does not spend the Cardano vault.
-
-ML-DSA-65 stays the off-chain custody signature in `off-chain/scripts/pq.mjs`. There is no on-chain ML-DSA or SLH-DSA verifier, and CIP-0206 and EIP-8141 are not implemented in this repository.
-
-The shield, the seal, the gift card, the deadline receipt, and the 1-byte WOTS probe are in [archive/](archive/README.md). Their preprod locks are still listed below. They are not the product entry.
+The EVM keccak plugin and the BLAKE2b-on-EVM gas tests are in [archive/evm/](archive/evm/). They are not the product.
 
 **Team:** Bikram Biswas, solo (`BikramBiswas786`)
 
@@ -47,7 +43,7 @@ Live on preprod. Script hash `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101e
 | ML-DSA commit | `8cead8ae…` (off-chain, `@noble/post-quantum`) |
 | Q-VITRN bind | `qvitrn-hybrid-6:58cd0ce8…` (Midnight Preview) |
 
-Evidence: [evidence/firewall-v2-preprod.json](evidence/firewall-v2-preprod.json). The 16 December rebuild is a new UTxO on that same BLAKE2b script, not a new hash and not Keccak. Probe deploy [`929cac2b…`](https://preprod.cardanoscan.io/transaction/929cac2b8b43b349fccf06ada84914100999087d5c58b9c3851b8159ef8090d4), probe recover [`0d2cfebe…`](https://preprod.cardanoscan.io/transaction/0d2cfebe6af53359ea2bc01ba37288b71344024812d436c0ce4bea366c1eb132), hold and bind [`fb01766b…`](https://preprod.cardanoscan.io/transaction/fb01766b846be849b31e2961eed63fdd2c40dc70f1c8ae9b6d98a111ffa74411). The earlier v2 UTxO [`99e339e1…`](https://preprod.cardanoscan.io/transaction/99e339e1ef05d661b86d0ca02209d55592b9ff94268cf7d6efda61d0bf82cdc5) is still there. Prior evidence: [evidence/firewall-v2-preprod-prior.json](evidence/firewall-v2-preprod-prior.json). The original vault remains at [evidence/firewall-preprod.json](evidence/firewall-preprod.json). Spec: [spec/firewall.md](spec/firewall.md), [spec/pq.md](spec/pq.md). `aiken check` on the active tree is 31 checks, 0 errors. `forge test` is 19 tests. The EVM contracts are not deployed. Midnight does not spend this vault. [spec/cross-chain.md](spec/cross-chain.md). Grant drafts: [grants/](grants/).
+Evidence: [evidence/firewall-v2-preprod.json](evidence/firewall-v2-preprod.json). The 16 December rebuild is a new UTxO on that same BLAKE2b script. Probe deploy [`929cac2b…`](https://preprod.cardanoscan.io/transaction/929cac2b8b43b349fccf06ada84914100999087d5c58b9c3851b8159ef8090d4), probe recover [`0d2cfebe…`](https://preprod.cardanoscan.io/transaction/0d2cfebe6af53359ea2bc01ba37288b71344024812d436c0ce4bea366c1eb132), hold and bind [`fb01766b…`](https://preprod.cardanoscan.io/transaction/fb01766b846be849b31e2961eed63fdd2c40dc70f1c8ae9b6d98a111ffa74411). The earlier v2 UTxO [`99e339e1…`](https://preprod.cardanoscan.io/transaction/99e339e1ef05d661b86d0ca02209d55592b9ff94268cf7d6efda61d0bf82cdc5) is still there. Spec: [spec/firewall.md](spec/firewall.md), [spec/pq.md](spec/pq.md). `aiken check` on the active tree is 31 checks, 0 errors. Grant drafts: [grants/](grants/).
 
 ## Original firewall (master baseline)
 

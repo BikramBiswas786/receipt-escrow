@@ -24,8 +24,21 @@ export circuit provePrivateHeartbeat(): [] {
   attestations.increment(1);
 }
 
-// Burn one leaf in this contract's own state. These flags are not the Cardano
-// used_mask and not an Ethereum usedMask. Nothing here syncs them.
+export ledger keelDigest: Bytes<32>;
+export ledger keelBound: Bytes<32>;
+
+// Store a public Keel recovery digest and bind it to this vault.
+// The digest is the blake2b-256 of the Cardano recovery payload.
+// This circuit does not walk the Winternitz chains and does not
+// spend the Cardano vault. The hash is the cross-chain signal.
+export circuit attestKeel(digest: Bytes<32>): [] {
+  const d = disclose(digest);
+  assert(d != default<Bytes<32>>, "empty digest");
+  keelDigest = d;
+  keelBound = persistentHash<Vector<2, Bytes<32>>>([vaultId, d]);
+  attestations.increment(1);
+}
+
 export circuit noteLeaf(leafIdx: Uint<8>): [] {
   const idx = disclose(leafIdx);
   assert(idx < 4, "leaf out of range");

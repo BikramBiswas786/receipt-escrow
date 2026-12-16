@@ -1,35 +1,35 @@
-# Hardware-backed treasury continuity for Cardano
+# Half-quantum treasury continuity
 
-Draft. Not submitted to Project Catalyst or Intersect. No letter of intent. No schedule.
+Prototype for funding. Not submitted. No letter of intent.
 
-## What already runs
+## What is live
 
-Cardano preprod, live script `769370327a836966d009394371d349968b51dd49df93cd9868e6b4f4`:
+Cardano preprod. Dead-man treasury. Signers withdraw while they check in. After silence, one unused Winternitz leaf recovers the funds. The leaf is a hash-based signature over blake2b-256.
 
-- Deploy [`9772a519…`](https://preprod.cardanoscan.io/transaction/9772a5196523c0d8e62836a0d6a4d0f4b4093384cfe422a1b218ffb733e05102)
-- Heartbeat [`7a0a1ac5…`](https://preprod.cardanoscan.io/transaction/7a0a1ac5b23326eb7c636d195330fb425fbb831a864baba7ffa01c943b1d7879), 25 tADA stayed in the vault
-- Recovery [`1bc298b9…`](https://preprod.cardanoscan.io/transaction/1bc298b932a948ec2480b9ce640d4bd4dd1a179b159f5badd567728e4f7edf7e), 12 tADA paid to a script
+| | |
+| --- | --- |
+| Script | `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201` |
+| Probe recover | [`0d2cfebe…`](https://preprod.cardanoscan.io/transaction/0d2cfebe6af53359ea2bc01ba37288b71344024812d436c0ce4bea366c1eb132) |
+| Continuity | `cb1fa709…`, binds `blake2b` of an ML-DSA-65 public key and of a Q-VITRN profile |
+| Earlier vault | `76937032…`, 25 tADA heartbeated, 12 tADA recovered to a script |
 
-That UTxO is not this branch's script. `master` is `eb7e8b0`. This proposal is `feat/grant-readiness`.
+## Half quantum
 
-## What this branch adds
+The chains have not upgraded. Cardano collateral is still Ed25519. Midnight's proof is still an elliptic-curve zk-SNARK. The application layer is hash-based.
 
-- Source firewall `6a952eb4…`: chain id, hashed deadline, 16 leaves. Confirmed on preprod, script `6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201`:
+- Cardano recovery: Winternitz over blake2b-256. This is the post-quantum part that runs today.
+- Midnight attestation: `attestKeel` in `midnight/keel_heartbeat.compact` stores the recovery digest and `keccak(vaultId || digest)`. It does not walk the Winternitz chains.
+- Custody: ML-DSA-65 off-chain. The continuity lock stores `blake2b` of the public key.
 
-- Probe deploy [`720a9138…`](https://preprod.cardanoscan.io/transaction/720a913885dffc033a22a7294695aa5505647e4dbea3a975538b9f90ed8504ea)
-- Probe recover [`ec8ad524…`](https://preprod.cardanoscan.io/transaction/ec8ad5246c2f8ab9c602daeb9fef4688cf7c18eb6c8886fac1fda47569ff8c2f), 21 tADA, hashed deadline, leaf 0
-- Hold [`99e339e1…`](https://preprod.cardanoscan.io/transaction/99e339e1ef05d661b86d0ca02209d55592b9ff94268cf7d6efda61d0bf82cdc5), 21 tADA firewall plus continuity `cb1fa709…` The 25 tADA vault is not migrated.
-- Cold path is Winternitz, a hash-based post-quantum signature. Hot path is Ed25519.
-- `off-chain/scripts/pq.mjs`: ML-DSA-65 sign and verify. Off-chain. Not an on-chain lattice check.
-- `off-chain/scripts/pkcs11-adapter.mjs`: `C_Sign` through a PKCS#11 module. Tested with SoftHSM, which is a software token. Not FIPS 140-3.
-- `continuity.ak`: blake2b of the ML-DSA public key and of the Q-VITRN Preview contract. Spends only with the firewall.
+When Cardano ships a lattice verify and Midnight ships a lattice or hash-based proof, the same digest slot accepts that signature. That is the path from half quantum to post-quantum. This repository does not invent those host primitives.
 
-## Still to fund
+## What funding builds
 
-1. A PKCS#11 session whose key is generated on a hardware module, not SoftHSM.
-2. A funded sponsor pool that submits the recover when silence hits. The watchtower classifies and refuses to broadcast without an injected submit hook.
-3. An on-chain ML-DSA verifier, if and when Cardano ships one. This repo does not invent that builtin.
+1. Deploy `attestKeel` on Midnight Preprod and index one attestation against a live Keel recovery digest.
+2. A sponsor pool that submits the Cardano recover when silence hits. The watchtower classifies and refuses to broadcast without an injected submit hook.
+3. A PKCS#11 session whose key is generated on a hardware module, not SoftHSM.
+4. An external review of the hash-based recovery and the cross-chain hash bind. Not a certification.
 
-## Not in this draft
+## Not in this proposal
 
-A budget figure, a timeline, a customer interview, SOC2, MiCA, or a claim that the live vault uses the new script.
+An on-chain ML-DSA verifier, a quantum-safe ledger, mainnet, a budget figure, a timeline, or a claim that the Midnight proof is post-quantum.
