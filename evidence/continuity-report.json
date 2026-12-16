@@ -1,0 +1,27 @@
+{
+  "now": "2026-12-16T19:00:10.858Z",
+  "rows": [
+    {
+      "id": "firewall-v2",
+      "script": "6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201",
+      "outputs": 2,
+      "lovelace": "42000000",
+      "state": "alive",
+      "silentAt": "2026-12-30T06:44:37.000Z",
+      "submit": false
+    },
+    {
+      "id": "original-25",
+      "script": "769370327a836966d009394371d349968b51dd49df93cd9868e6b4f4",
+      "outputs": 1,
+      "lovelace": "25000000",
+      "state": "alive",
+      "silentAt": "2026-12-27T21:23:14.000Z",
+      "submit": false
+    }
+  ],
+  "product": "keel-continuity",
+  "midnightBound": "08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4",
+  "recover": "02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919",
+  "note": "No recovery was broadcast. A vault still inside its silence window is not spent."
+}

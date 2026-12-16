@@ -31,7 +31,7 @@ cd off-chain && node scripts/use.mjs open
 
 `node scripts/bridge-intent.mjs` packs that bind into Word 9 of a Mode 1 intent and writes [evidence/unified-crosschain-receipt.json](evidence/unified-crosschain-receipt.json). The intent is not submitted. `node scripts/guardian.mjs selftest` refuses a reused leaf after an fsync and a read-back. `node scripts/watch.mjs` reads the two preprod vaults and does not submit. [off-chain/inspector.html](off-chain/inspector.html) is the same read.
 
-The EVM keccak plugin stays in [archive/evm/](archive/evm/). Foundry previously measured Keccak `verifyRecover` at 141,288 gas and BLAKE2b `recover` at 3,931,982 gas. Those files were not moved back, and `forge` was not re-run here. They are not the product.
+The EVM cold path is back in [evm/](evm/). `IColdVerifier` is on `KeelFirewall`. Foundry 1.5.1, this tree: Keccak `verifyRecover` max 140,253 gas. BLAKE2b `recover` max 3,925,142 gas. Not deployed. Not the Cardano vault. The early scaffold (`shield.ak`, `seal.ak`, `giftcard.ak`, `receipt.ak`) stays in [archive/on-chain/](archive/on-chain/).
 
 **Team:** Bikram Biswas, solo (`BikramBiswas786`)
 
