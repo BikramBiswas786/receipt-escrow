@@ -14,6 +14,7 @@ export ledger noted2: Boolean;
 export ledger noted3: Boolean;
 export ledger keelDigest: Bytes<32>;
 export ledger keelBound: Bytes<32>;
+export ledger cardanoTx: Bytes<32>;
 
 witness heartbeatSeed(): Bytes<32>;
 
@@ -24,8 +25,8 @@ constructor(vault: Bytes<32>, attester: Curve25519Point) {
   attesterPk = disclose(attester);
 }
 
-export pure circuit attestMessage(vault: Bytes<32>, digest: Bytes<32>): Bytes<32> {
-  return keccak256<Vector<3, Bytes<32>>>([pad(32, "keel-attest"), vault, digest]);
+export pure circuit attestMessage(vault: Bytes<32>, digest: Bytes<32>, cardanoTx: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<4, Bytes<32>>>([pad(32, "keel-attest"), vault, digest, cardanoTx]);
 }
 
 // Prove knowledge of a seed bound to this vault. The seed stays off the
@@ -38,18 +39,22 @@ export circuit provePrivateHeartbeat(): [] {
   attestations.increment(1);
 }
 
-// Store a public Keel recovery digest and bind it to this vault with keccak256.
-// The caller must be the constructor attester. This does not walk Winternitz
-// chains and does not spend the Cardano vault.
-export circuit attestKeel(digest: Bytes<32>, sig: Ed25519Signature, pk: Curve25519Point): [] {
+// Store a public Keel recovery digest only after the named attester signs
+// the vault, the digest, and the Cardano transaction id. Midnight checks
+// that public Cardano field. It does not walk Winternitz chains and it
+// does not spend the Cardano vault.
+export circuit attestKeel(digest: Bytes<32>, cardanoTxIn: Bytes<32>, sig: Ed25519Signature, pk: Curve25519Point): [] {
   const d = disclose(digest);
+  const tx = disclose(cardanoTxIn);
   assert(vaultId != default<Bytes<32>>, "vault");
   assert(d != default<Bytes<32>>, "empty digest");
+  assert(tx != default<Bytes<32>>, "empty cardano tx");
   assert(pk == attesterPk, "attester");
-  const bound = attestMessage(vaultId, d);
+  const bound = attestMessage(vaultId, d, tx);
   assert(ed25519Verify<32>(bound, sig, pk), "signature");
   keelDigest = d;
   keelBound = bound;
+  cardanoTx = disclose(tx);
   attestations.increment(1);
 }
 

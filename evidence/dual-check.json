@@ -1,0 +1,45 @@
+{
+  "schema": "dual-check-v1",
+  "checkedAt": "2026-12-17T12:45:37.829Z",
+  "cardanoToMidnight": {
+    "recoverConfirmed": true,
+    "lockConfirmed": true,
+    "recoverBlock": 5535995,
+    "recomputedBound": "08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4",
+    "matchesEvidence": true,
+    "formula": "keccak256(pad32(firewallHash) || keelDigest)"
+  },
+  "midnightToCardano": {
+    "checked": [
+      {
+        "name": "mode1-preview",
+        "address": "f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c",
+        "present": true,
+        "storesBound": false,
+        "storesDigest": false,
+        "stateBytes": 8883
+      },
+      {
+        "name": "hybrid7-preprod",
+        "address": "4118b4ae33b7092e817143d19490154e5f6f893f31ba1b0fc2c0dcdc0a446d4d",
+        "present": true,
+        "storesBound": false,
+        "storesDigest": false,
+        "stateBytes": 11997
+      }
+    ],
+    "anyStoresBind": false
+  },
+  "linked": false,
+  "not": [
+    "a trustless light client",
+    "a Midnight transaction",
+    "a spend of the live continuity lock",
+    "mainnet"
+  ],
+  "papers": [
+    "RFC 8391 XMSS / WOTS+: a one-time hash key is safe only if the secret is not published before the reveal",
+    "NIST SP 800-208 and FIPS 205 SLH-DSA: hash-based, stateful or stateless, not an elliptic-curve signature",
+    "Cardano CIP-0206 is proposed, not live. Compact still has no lattice verify and no blake2b"
+  ]
+}
