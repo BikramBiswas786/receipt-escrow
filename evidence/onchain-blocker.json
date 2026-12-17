@@ -1,0 +1,19 @@
+{
+  "schema": "onchain-blocker-v1",
+  "checkedAt": "2026-12-17T13:25:16Z",
+  "linked": false,
+  "localCircuit": "pass",
+  "proofServer": "9.0.2 on 127.0.0.1:6300",
+  "provingKeys": "compiled for attestKeel, noteLeaf, provePrivateHeartbeat",
+  "feeWallet": "created outside the repo, unfunded",
+  "faucet": {
+    "url": "https://faucet.preview.midnight.network/api/drips",
+    "withoutCaptcha": 400,
+    "body": "Missing X-Captcha-Token header"
+  },
+  "not": [
+    "a submitted Midnight transaction",
+    "a trustless light client",
+    "mainnet"
+  ]
+}
