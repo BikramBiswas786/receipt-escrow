@@ -3,27 +3,37 @@ pragma solidity ^0.8.24;
 
 import "./KeelFirewall.sol";
 
-/// @notice Two-step Winternitz reveal. Not deployed. Not the preprod vault.
-/// Step 1 stores keccak256(beneficiary || nonce || sigHash).
-/// Step 2 accepts the reveal only for that beneficiary.
+/// @notice Two-step Winternitz reveal with 1-block delay and one-time burn. Not deployed. Not the preprod vault.
+/// Step 1 stores keccak256(beneficiary || salt || digest) and the block.
+/// Step 2 accepts the reveal only after the next block and clears the commit.
 contract CommitRevealWots is IColdVerifier {
+    mapping(bytes32 => uint256) public committedAt;
     mapping(bytes32 => address) public beneficiaryOf;
 
     error AlreadyCommitted();
     error UnknownCommit();
+    error Locked();
     error WrongRecipient();
 
-    function commit(address beneficiary, bytes32 nonce, bytes32 sigHash) external returns (bytes32 lockHash) {
-        lockHash = keccak256(abi.encodePacked(beneficiary, nonce, sigHash));
+    function commit(address beneficiary, bytes32 salt, bytes32 digest) external returns (bytes32 lockHash) {
+        lockHash = keccak256(abi.encodePacked(beneficiary, salt, digest));
         if (beneficiaryOf[lockHash] != address(0)) revert AlreadyCommitted();
         beneficiaryOf[lockHash] = beneficiary;
+        committedAt[lockHash] = block.number;
     }
 
-    function reveal(address beneficiary, bytes32 nonce, bytes32 sigHash) external view returns (bool) {
-        bytes32 lockHash = keccak256(abi.encodePacked(beneficiary, nonce, sigHash));
-        address committed = beneficiaryOf[lockHash];
-        if (committed == address(0)) revert UnknownCommit();
-        if (committed != beneficiary) revert WrongRecipient();
+    function open(address to, bytes32 salt, bytes32 digest) external {
+        bytes32 h = keccak256(abi.encodePacked(to, salt, digest));
+        require(committedAt[h] > 0 && block.number > committedAt[h], "locked");
+        delete committedAt[h];
+        delete beneficiaryOf[h];
+    }
+
+    function reveal(address beneficiary, bytes32 salt, bytes32 digest) external view returns (bool) {
+        bytes32 lockHash = keccak256(abi.encodePacked(beneficiary, salt, digest));
+        if (committedAt[lockHash] == 0) revert UnknownCommit();
+        if (block.number <= committedAt[lockHash]) revert Locked();
+        if (beneficiaryOf[lockHash] != beneficiary) revert WrongRecipient();
         return true;
     }
 
@@ -36,13 +46,13 @@ contract CommitRevealWots is IColdVerifier {
     ) external view returns (bool) {
         if (signature.length < 84) return false;
         address beneficiary = address(bytes20(signature[:20]));
-        bytes32 nonce;
-        bytes32 sigHash;
+        bytes32 salt;
+        bytes32 digest;
         assembly {
-            nonce := calldataload(add(signature.offset, 20))
-            sigHash := calldataload(add(signature.offset, 52))
+            salt := calldataload(add(signature.offset, 20))
+            digest := calldataload(add(signature.offset, 52))
         }
-        bytes32 lockHash = keccak256(abi.encodePacked(beneficiary, nonce, sigHash));
-        return beneficiaryOf[lockHash] == beneficiary && beneficiary != address(0);
+        bytes32 lockHash = keccak256(abi.encodePacked(beneficiary, salt, digest));
+        return committedAt[lockHash] > 0 && block.number > committedAt[lockHash] && beneficiaryOf[lockHash] == beneficiary && beneficiary != address(0);
     }
 }
