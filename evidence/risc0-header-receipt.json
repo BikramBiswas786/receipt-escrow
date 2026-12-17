@@ -1,0 +1,14 @@
+{
+  "prover": "risc0",
+  "r0vm": "3.2.0",
+  "dev_mode": "0",
+  "segment_limit_po2": 16,
+  "image_id": "4945ce5b666115a2df13a3cf4fbf61bd346bd6419f0fbe154189d94d1be20c26",
+  "journal": "f503313edda9a1a55261a4e9df78b859fc2be4c3643ed6a78b731d0c6bd4000e",
+  "receipt_file_bytes": 873104,
+  "seal_plus_journal_bytes": 218076,
+  "receipt_sha256": "20b14f83f1f964cd899e66c654264b627f3d28f89ebaec4e803e12c17062b72b",
+  "verified": true,
+  "statement": "Koios parent_hash chain, height and slot steps, recover tx present, journal = keccak256(midnightBound || tip)",
+  "not": ["Praos VRF", "KES", "header CBOR", "a Compact verification of this receipt", "SP1"]
+}
