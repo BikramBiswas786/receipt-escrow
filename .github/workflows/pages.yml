@@ -1,7 +1,7 @@
 name: pages
 on:
   push:
-    branches: [feat/grant-readiness]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
