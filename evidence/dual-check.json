@@ -41,5 +41,16 @@
     "RFC 8391 XMSS / WOTS+: a one-time hash key is safe only if the secret is not published before the reveal",
     "NIST SP 800-208 and FIPS 205 SLH-DSA: hash-based, stateful or stateless, not an elliptic-curve signature",
     "Cardano CIP-0206 is proposed, not live. Compact still has no lattice verify and no blake2b"
-  ]
+  ],
+  "localProofs": {
+    "midnightAttestKeel": "pass",
+    "storesDigest": true,
+    "storesCardanoTx": true,
+    "strangerRefused": true,
+    "emptyTxRefused": true,
+    "aikenCheck": "56 checks, 0 errors",
+    "midnightGate": "compiled in the 56"
+  },
+  "onChainBlocker": "Preprod fee wallet and call key were wiped with the 14 Dec sandbox. The intent was never submitted. No seed is in git. A new deploy needs a key that is not in this environment.",
+  "linkedOnChain": false
 }
