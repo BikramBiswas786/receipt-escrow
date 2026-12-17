@@ -17,8 +17,13 @@ import { pathToFileURL } from "node:url";
 import { openPkcs11, openSoftware } from "./signer.mjs";
 
 export function readGuard(path) {
-  if (!existsSync(path)) return { kind: "software", counter: 0, usedLeaves: [] };
-  const data = JSON.parse(readFileSync(path, "utf8"));
+  if (!existsSync(path)) throw new Error("leaf counter missing");
+  let data;
+  try {
+    data = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    throw new Error("leaf counter broken");
+  }
   if (!Number.isInteger(data.counter) || data.counter < 0) throw new Error("counter file is not a count");
   const raw = JSON.stringify(data);
   if (data.master || data.secrets || data.shares || /"y"\s*:/.test(raw)) {
@@ -112,6 +117,7 @@ async function selftest() {
   const { join } = await import("node:path");
   const dir = mkdtempSync(join(tmpdir(), "keel-signer-"));
   const statePath = join(dir, "guard.json");
+  writeFileSync(statePath, JSON.stringify({ kind: "software", counter: 0, usedLeaves: [] }), { mode: 0o600 });
   const service = createSignerService(statePath);
   const printed = JSON.stringify(service.public());
   if (printed.includes(service.signer.keys.master)) throw new Error("daemon export contained the seed");

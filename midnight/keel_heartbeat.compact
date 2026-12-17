@@ -1,41 +1,55 @@
-// Compiled with Compact toolchain 0.37.0 (language 0.29.0, commit 60d8bf030).
 // Not deployed. Not a Nightstream circuit. This ledger is not the Cardano datum.
-// Compact 0.29 has no shift operator, and `&` is not an expression operator,
-// so each leaf is its own Boolean. Those flags are not a bitmask.
-pragma language_version 0.29;
+// attestKeel binds with keccak256. It is not persistentHash (SHA-256).
+// vaultId and the attester key are set in the constructor. Anyone else is refused.
+pragma language_version 0.29.0;
 
 import CompactStandardLibrary;
 
 export ledger vaultId: Bytes<32>;
+export ledger attesterPk: Curve25519Point;
 export ledger attestations: Counter;
 export ledger noted0: Boolean;
 export ledger noted1: Boolean;
 export ledger noted2: Boolean;
 export ledger noted3: Boolean;
+export ledger keelDigest: Bytes<32>;
+export ledger keelBound: Bytes<32>;
 
 witness heartbeatSeed(): Bytes<32>;
+
+constructor(vault: Bytes<32>, attester: Curve25519Point) {
+  const id = disclose(vault);
+  assert(id != default<Bytes<32>>, "vault");
+  vaultId = id;
+  attesterPk = disclose(attester);
+}
+
+export pure circuit attestMessage(vault: Bytes<32>, digest: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<3, Bytes<32>>>([pad(32, "keel-attest"), vault, digest]);
+}
 
 // Prove knowledge of a seed bound to this vault. The seed stays off the
 // public ledger. This does not move the Cardano silent_after field.
 export circuit provePrivateHeartbeat(): [] {
   const secret = heartbeatSeed();
   const bound = persistentHash<Vector<2, Bytes<32>>>([vaultId, secret]);
+  assert(vaultId != default<Bytes<32>>, "vault");
   assert(bound != default<Bytes<32>>, "empty commitment");
   attestations.increment(1);
 }
 
-export ledger keelDigest: Bytes<32>;
-export ledger keelBound: Bytes<32>;
-
-// Store a public Keel recovery digest and bind it to this vault.
-// The digest is the blake2b-256 of the Cardano recovery payload.
-// This circuit does not walk the Winternitz chains and does not
-// spend the Cardano vault. The hash is the cross-chain signal.
-export circuit attestKeel(digest: Bytes<32>): [] {
+// Store a public Keel recovery digest and bind it to this vault with keccak256.
+// The caller must be the constructor attester. This does not walk Winternitz
+// chains and does not spend the Cardano vault.
+export circuit attestKeel(digest: Bytes<32>, sig: Ed25519Signature, pk: Curve25519Point): [] {
   const d = disclose(digest);
+  assert(vaultId != default<Bytes<32>>, "vault");
   assert(d != default<Bytes<32>>, "empty digest");
+  assert(pk == attesterPk, "attester");
+  const bound = attestMessage(vaultId, d);
+  assert(ed25519Verify<32>(bound, sig, pk), "signature");
   keelDigest = d;
-  keelBound = persistentHash<Vector<2, Bytes<32>>>([vaultId, d]);
+  keelBound = bound;
   attestations.increment(1);
 }
 
