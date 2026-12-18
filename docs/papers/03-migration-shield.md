@@ -25,7 +25,13 @@ An old signature over a previous count does not open a later attestation. The ci
 
 A smaller circuit, `attestDigest`, stores the digest and the transaction id with no signature check. It was deployed because the full Ed25519 proving key (approximately 276 MB) caused the proof server to exceed 4 GB of resident memory on the sandbox host. That deployment is explicitly not the signature-checked link.
 
-## 2. Dual-direction check
+## 2. What is now on chain
+
+On 18 December 2026 a new Preview contract, `d4f43d2419315eab704dae64872607ef491c5be633915bdf7d525c25854a3fb2`, was deployed in transaction `00cf5311e9af72e483916870b8699631460e8ff01a22b0ccafeaa33b77d3d84cb5`. Its `attestKeel` circuit checks an Ed25519 signature over Keccak-256 of the tag, the vault, the digest, the Cardano transaction id, and the next attestation count. The call `004476116daddee9864ad9757d5157aab455d1c2e1c838f4ba0e0f7d61fe723cea` is indexed at Preview block 595687. The contract state stores the recovery digest `faaffac2408b90269b4b997cbaefc5e255271aa2a376858d9242cc0c318f260f` and the Cardano transaction id. The proof was produced on a GitHub-hosted runner because the local host kills the prover at about 2.3 GB. The verifier key that accepted the proof is the one compiled into that deploy.
+
+The older public contract `1081b7b0…` still stores the digest with no signature check. It is not the signature-checked link.
+
+Midnight still does not verify the Cardano transaction itself. The signature is over a digest that was rebuilt from the Cardano transaction. That is a hash binding, not a light client.
 
 `off-chain/scripts/dual-check.mjs` does not spend and does not use a seed. It:
 
@@ -34,9 +40,7 @@ A smaller circuit, `attestDigest`, stores the digest and the transaction id with
 3. Confirms the rebuilt digest matches the value recorded in the public evidence.
 4. Asks the Midnight Preview and Preprod indexers whether a known contract stores that digest or the Keccak bound.
 
-On 18 December 2026 the rebuilt digest was `faaffac2408b90269b4b997cbaefc5e255271aa2a376858d9242cc0c318f260f` and matched the evidence. The public Midnight store contained it. The report sets `signatureCheckedOnChain: false` and `counterInSignedMessage: false` for that store, because the deployed contract is the small one.
-
-A GitHub Actions workflow (`attest-keel-prove.yml`) compiles the full `attestKeel` circuit on a runner with more memory than the sandbox, so the signature-checked proof can be produced without the 4 GB limit.
+On 18 December 2026 the rebuilt digest was `faaffac2408b90269b4b997cbaefc5e255271aa2a376858d9242cc0c318f260f` and matched the evidence. The signature-checked contract stores that digest. `evidence/dual-check.json` records `signatureCheckedOnChain: true` and `counterInSignedMessage: true` for that contract. The older public store is still listed, and it still has no signature check.
 
 ## 3. What the shield is not
 

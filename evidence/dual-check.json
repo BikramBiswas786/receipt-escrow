@@ -1,6 +1,6 @@
 {
   "schema": "dual-check-v1",
-  "checkedAt": "2026-12-18T08:48:13.255Z",
+  "checkedAt": "2026-12-18T12:08:08.877Z",
   "cardanoToMidnight": {
     "recoverConfirmed": true,
     "lockConfirmed": true,
@@ -10,8 +10,9 @@
     "rebuiltMatchesFile": true,
     "matchesEvidence": true,
     "formula": "blake2b(00 00 00 || beneficiary || lovelace || validity-start || leaf) taken from the Cardano tx, then keccak256(pad32(firewall) || digest)",
-    "signatureCheckedOnChain": false,
-    "counterInSignedMessage": false
+    "signatureCheckedOnChain": true,
+    "counterInSignedMessage": true,
+    "signatureCheckedContract": "d4f43d2419315eab704dae64872607ef491c5be633915bdf7d525c25854a3fb2"
   },
   "midnightToCardano": {
     "checked": [
@@ -38,6 +39,14 @@
         "storesBound": false,
         "storesDigest": true,
         "stateBytes": 1887
+      },
+      {
+        "name": "keel-attest-v2-preview",
+        "address": "d4f43d2419315eab704dae64872607ef491c5be633915bdf7d525c25854a3fb2",
+        "present": true,
+        "storesBound": false,
+        "storesDigest": true,
+        "stateBytes": 7664
       }
     ],
     "anyStoresBind": true

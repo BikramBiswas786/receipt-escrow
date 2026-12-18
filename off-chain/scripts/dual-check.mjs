@@ -104,6 +104,7 @@ const midnightTargets = [
   ["mode1-preview", "https://indexer.preview.shielded.tools/api/v4/graphql", "f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c"],
   ["hybrid7-preprod", "https://indexer.preprod.shielded.tools/api/v4/graphql", "4118b4ae33b7092e817143d19490154e5f6f893f31ba1b0fc2c0dcdc0a446d4d"],
   ["keel-attest-public-preview", "https://indexer.preview.midnight.network/api/v4/graphql", "1081b7b09afaad53efc048aa5225c3a7cc50d0d1d9536dc219da191bc2b79e59"],
+  ["keel-attest-v2-preview", "https://indexer.preview.midnight.network/api/v4/graphql", "d4f43d2419315eab704dae64872607ef491c5be633915bdf7d525c25854a3fb2"],
 ];
 const midnightChecks = [];
 for (const [name, url, address] of midnightTargets) {
@@ -122,8 +123,9 @@ const report = {
     rebuiltMatchesFile: rebuiltDigest === evidence.keelDigest,
     matchesEvidence: rebuiltDigest === evidence.keelDigest && bound === evidence.midnightBound,
     formula: "blake2b(00 00 00 || beneficiary || lovelace || validity-start || leaf) taken from the Cardano tx, then keccak256(pad32(firewall) || digest)",
-    signatureCheckedOnChain: false,
-    counterInSignedMessage: false,
+    signatureCheckedOnChain: midnightChecks.some((row) => row.name === "keel-attest-v2-preview" && row.storesDigest),
+    counterInSignedMessage: midnightChecks.some((row) => row.name === "keel-attest-v2-preview" && row.storesDigest),
+    signatureCheckedContract: "d4f43d2419315eab704dae64872607ef491c5be633915bdf7d525c25854a3fb2",
   },
   midnightToCardano: {
     checked: midnightChecks,

@@ -1,0 +1,17 @@
+{
+  "schema": "keel-attest-v2",
+  "network": "midnight-preview",
+  "contract": "d4f43d2419315eab704dae64872607ef491c5be633915bdf7d525c25854a3fb2",
+  "deployTx": "00cf5311e9af72e483916870b8699631460e8ff01a22b0ccafeaa33b77d3d84cb5",
+  "attestTx": "004476116daddee9864ad9757d5157aab455d1c2e1c838f4ba0e0f7d61fe723cea",
+  "counterInSignedMessage": true,
+  "signatureCheckedInCircuit": true,
+  "keelDigest": "faaffac2408b90269b4b997cbaefc5e255271aa2a376858d9242cc0c318f260f",
+  "cardanoTx": "02b499a70d0cf236868052aab0477d49c4038c2f920fe10a698b7b94c64b4919",
+  "not": [
+    "a trustless light client",
+    "a spend of the Cardano vault",
+    "mainnet",
+    "end-to-end post-quantum"
+  ]
+}
