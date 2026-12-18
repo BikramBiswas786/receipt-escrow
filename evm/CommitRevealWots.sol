@@ -7,8 +7,11 @@ import "./KeelFirewall.sol";
 /// Step 1 stores keccak256(beneficiary || salt || digest) and the block.
 /// Step 2 accepts the reveal only after the next block and clears the commit.
 contract CommitRevealWots is IColdVerifier {
+    error NotCommitter();
+
     mapping(bytes32 => uint256) public committedAt;
     mapping(bytes32 => address) public beneficiaryOf;
+    mapping(bytes32 => address) public committerOf;
 
     error AlreadyCommitted();
     error UnknownCommit();
@@ -19,14 +22,17 @@ contract CommitRevealWots is IColdVerifier {
         lockHash = keccak256(abi.encodePacked(beneficiary, salt, digest));
         if (beneficiaryOf[lockHash] != address(0)) revert AlreadyCommitted();
         beneficiaryOf[lockHash] = beneficiary;
+        committerOf[lockHash] = msg.sender;
         committedAt[lockHash] = block.number;
     }
 
     function open(address to, bytes32 salt, bytes32 digest) external {
         bytes32 h = keccak256(abi.encodePacked(to, salt, digest));
         require(committedAt[h] > 0 && block.number > committedAt[h], "locked");
+        if (msg.sender != committerOf[h]) revert NotCommitter();
         delete committedAt[h];
         delete beneficiaryOf[h];
+        delete committerOf[h];
     }
 
     function reveal(address beneficiary, bytes32 salt, bytes32 digest) external view returns (bool) {

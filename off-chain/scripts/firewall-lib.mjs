@@ -1,5 +1,7 @@
 import { blake2b } from "@noble/hashes/blake2b";
 import { bytesToHex, hexToBytes, randomBytes } from "@noble/hashes/utils";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 export const CHAINS = 67;
 export const WIDTH = 16;
@@ -272,5 +274,25 @@ export function noteUsed(keys, kind, index) {
   } else {
     throw new Error("unknown note");
   }
+  persistLeaf();
   return keys;
+}
+
+function persistLeaf() {
+  const path = process.env.KEEL_SIGNER_STATE;
+  if (!path) return;
+  mkdirSync(dirname(path), { recursive: true });
+  let counter = 0;
+  let usedLeaves = [];
+  if (existsSync(path)) {
+    const data = JSON.parse(readFileSync(path, "utf8"));
+    if (!Number.isInteger(data.counter) || data.counter < 0) throw new Error("counter file is not a count");
+    counter = data.counter;
+    usedLeaves = Array.isArray(data.usedLeaves) ? data.usedLeaves : [];
+  }
+  const next = counter + 1;
+  const tmp = `${path}.tmp`;
+  writeFileSync(tmp, JSON.stringify({ kind: "software", counter: next, usedLeaves }), { mode: 0o600 });
+  renameSync(tmp, path);
+  chmodSync(path, 0o600);
 }

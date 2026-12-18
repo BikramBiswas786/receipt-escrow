@@ -25,6 +25,7 @@ import { createVaultKeys, noteUsed, signDigest } from "./firewall-lib.mjs";
 import { commit, generate, publicView, sign as mldsaSign } from "./pq.mjs";
 
 const secrets = "/tmp/receipt-secrets";
+process.env.KEEL_SIGNER_STATE ||= "/tmp/keel-signer-guard.json";
 const cfg = SLOT_CONFIG_NETWORK.preprod;
 const words = JSON.parse(readFileSync(`${secrets}/wallet.json`, "utf8")).words;
 const provider = new KoiosProvider("preprod");
@@ -239,28 +240,11 @@ writeFileSync(
   JSON.stringify({ keys: holdKeys, deadline: holdDeadline, salt: bytesToHex(holdSalt) }),
   { mode: 0o600 },
 );
-const utxos3 = await wallet.getUtxos();
-const collateral3 = collateralOf(utxos3);
-const hold = new MeshTxBuilder({ fetcher: provider, submitter: provider, network: "preprod" });
-const holdUnsigned = await hold
-  .txOut(firewallAddress, [{ unit: "lovelace", quantity: String(holdAda) }])
-  .txOutInlineDatumValue(holdDatum)
-  .txOutReferenceScript(firewallCode, "V3")
-  .txOut(continuityAddress, [{ unit: "lovelace", quantity: String(bindAda) }])
-  .txOutInlineDatumValue(bindDatum)
-  .txOutReferenceScript(continuityCode, "V3")
-  .changeAddress(address)
-  .selectUtxosFrom(utxos3)
-  .txInCollateral(
-    collateral3.input.txHash,
-    collateral3.input.outputIndex,
-    collateral3.output.amount,
-    collateral3.output.address,
-  )
-  .complete();
-const holdHash = await wallet.submitTx(await wallet.signTx(holdUnsigned));
-console.log(JSON.stringify({ step: "hold", holdHash, continuityHash, continuityAddress }));
-await waitTx(holdHash);
+const holdHash = null;
+console.log(JSON.stringify({
+  step: "hold-skipped",
+  reason: "the old continuity script is open to anyone who can spend the firewall. Do not lock more tADA there. continuity_owned is source-only until it is deployed.",
+}));
 
 const evidence = {
   product: "Keel firewall v2",

@@ -10,13 +10,13 @@ use cardano/transaction.{
 use continuity_bind.{binds}
 
 /// Next continuity lock. The live `continuity.ak` script is unchanged.
-/// This one names one vault output, requires the owner signature, and
-/// sends the lovelace to that owner or back onto this same datum.
+/// The vault is named by the firewall script hash, which does not change
+/// when a heartbeat spends one output and creates another. The owner must
+/// sign. Value goes to the owner or back onto this same datum.
 pub type OwnedContinuity {
   family: ByteArray,
   version: Int,
   firewall_hash: ByteArray,
-  vault: OutputReference,
   owner: ByteArray,
   payout: Credential,
   mldsa_commit: ByteArray,
@@ -38,16 +38,13 @@ validator continuity_owned {
     expect Some(lock) = datum
     let Reveal { mldsa_public, qvitrn_profile } = redeemer
     expect Some(own) = find_input(tx.inputs, own_ref)
-    let named_vault =
+    let firewall_spent =
       list.any(
         tx.inputs,
         fn(input) {
-          and {
-            input.output_reference == lock.vault,
-            when input.output.address.payment_credential is {
-              Script(hash) -> hash == lock.firewall_hash
-              _ -> False
-            },
+          when input.output.address.payment_credential is {
+            Script(hash) -> hash == lock.firewall_hash
+            _ -> False
           }
         },
       )
@@ -80,7 +77,7 @@ validator continuity_owned {
       bytearray.length(lock.owner) == 28,
       binds(lock.mldsa_commit, mldsa_public),
       binds(lock.qvitrn_commit, qvitrn_profile),
-      named_vault,
+      firewall_spent,
       signed,
       to_owner || back_to_lock,
     }
@@ -112,7 +109,6 @@ fn lock_datum() -> OwnedContinuity {
     family: #"6b65656c",
     version: 2,
     firewall_hash,
-    vault: ref(1),
     owner,
     payout: VerificationKey(owner),
     mldsa_commit: blake2b_256(#"aa"),
@@ -169,7 +165,7 @@ test owned_continuity_refuses_a_stranger_vault() fail {
     tx_of(
       [
         coin(0, lock_hash, 21_000_000, InlineDatum(datum)),
-        coin(9, firewall_hash, 5_000_000, NoDatum),
+        coin(9, #"44444444444444444444444444444444444444444444444444444444", 5_000_000, NoDatum),
       ],
       [pay_key(21_000_000)],
       [owner],
@@ -207,6 +203,21 @@ test owned_continuity_refuses_a_different_address() fail {
           reference_script: None,
         },
       ],
+      [owner],
+    ),
+  )
+}
+
+test owned_continuity_survives_a_heartbeat() {
+  let datum = lock_datum()
+  // A second open still works: the vault is the firewall script, not one output.
+  run(
+    tx_of(
+      [
+        coin(0, lock_hash, 21_000_000, InlineDatum(datum)),
+        coin(7, firewall_hash, 5_000_000, NoDatum),
+      ],
+      [pay_key(21_000_000)],
       [owner],
     ),
   )

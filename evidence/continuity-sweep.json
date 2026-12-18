@@ -1,0 +1,19 @@
+{
+  "network": "cardano-preprod",
+  "submittedAt": "2026-12-18T08:45:00.000Z",
+  "tx": "d35a603da1c8e888cdc60aac4001fd2070bc1bac20e7b0a6d6fb68f3fdf735cb",
+  "confirmations": 1,
+  "movedLovelace": "63000000",
+  "continuityAddressAfter": "empty",
+  "holdSpent": "fb01766b846be849b31e2961eed63fdd2c40dc70f1c8ae9b6d98a111ffa74411#0",
+  "locks": [
+    "99e339e1ef05d661b86d0ca02209d55592b9ff94268cf7d6efda61d0bf82cdc5#1",
+    "fb01766b846be849b31e2961eed63fdd2c40dc70f1c8ae9b6d98a111ffa74411#1",
+    "5772a318147716b7cd0acb772dfc26656b8328d3ff21b16089a1f085366de38e#0"
+  ],
+  "leftInPlace": [
+    "firewall output 99e339e1#0, 21 tADA, different authorizer",
+    "original vault 76937032, 25 tADA, not this wallet"
+  ],
+  "not": ["mainnet", "a bridge"]
+}

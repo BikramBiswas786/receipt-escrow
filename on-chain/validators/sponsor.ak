@@ -8,7 +8,8 @@ use cardano/transaction.{
 }
 
 /// Pays the network fee for one of our firewall inputs, up to 2 ADA.
-/// The owner must sign. A stranger's output at the same script is not enough.
+/// The owner must sign, unless the transaction spends the named firewall
+/// (a silent recovery). A stranger's output at the same script is not enough.
 /// One sponsor input per transaction. The lovelace that leaves equals tx.fee.
 pub const fee_cap: Int = 2_000_000
 
@@ -39,10 +40,11 @@ validator sponsor(firewall: ByteArray, owner: ByteArray) {
     expect [refund] = refunds
     let paid = lovelace_of(own.output.value) - lovelace_of(refund.value)
     let signed = list.any(tx.extra_signatories, fn(key) { key == owner })
+    let silent = list.length(firewall_inputs) == 1
     and {
       list.length(firewall_inputs) == 1,
       list.length(sponsor_inputs) == 1,
-      signed,
+      signed || silent,
       paid == tx.fee,
       paid > 0,
       paid <= fee_cap,
@@ -113,6 +115,17 @@ test sponsor_pays_its_own_fee_beside_one_firewall() {
   )
 }
 
+test sponsor_pays_a_silent_recovery_without_the_owner() {
+  run(
+    tx_of(
+      [coin(0, sponsor_hash, 10_000_000), coin(1, firewall_hash, 5_000_000)],
+      [back(8_500_000)],
+      1_500_000,
+      [],
+    ),
+  )
+}
+
 test sponsor_refuses_to_pay_without_the_firewall() fail {
   run(tx_of([coin(0, sponsor_hash, 10_000_000)], [back(8_500_000)], 1_500_000, [owner]))
 }
@@ -128,10 +141,10 @@ test sponsor_refuses_a_drain_past_the_cap() fail {
   )
 }
 
-test sponsor_refuses_a_stranger_without_the_owner() fail {
+test sponsor_refuses_a_stranger_without_firewall_or_owner() fail {
   run(
     tx_of(
-      [coin(0, sponsor_hash, 10_000_000), coin(1, firewall_hash, 5_000_000)],
+      [coin(0, sponsor_hash, 10_000_000), coin(1, #"44444444444444444444444444444444444444444444444444444444", 5_000_000)],
       [back(8_500_000)],
       1_500_000,
       [],

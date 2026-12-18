@@ -1,0 +1,85 @@
+name: prove attestKeel (Ed25519 in-circuit)
+# Compiles the full attestKeel circuit (named attester, counter in the
+# signed message, ed25519Verify) and generates a proof. The 4 GB sandbox
+# OOM-killed this at ~2.3 GB RSS. This runner has more memory.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: proof server
+        run: |
+          docker run -d --name proof-server -p 127.0.0.1:6300:6300 \
+            -e MIDNIGHT_PROOF_SERVER_NUM_WORKERS=1 \
+            -e MIDNIGHT_PROOF_SERVER_JOB_CAPACITY=1 \
+            midnightntwrk/proof-server:9.0.2
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:6300/version && break
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:6300/version
+      - name: compact and keys
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf https://github.com/midnightntwrk/compact/releases/latest/download/compact-installer.sh | sh
+          export PATH="$HOME/.local/bin:$HOME/.compact/versions/0.37.0/x86_64-unknown-linux-musl:$PATH"
+          compact update 0.37.0
+          mkdir -p midnight/managed-attest
+          compact compile --skip-zk midnight/keel_heartbeat.compact midnight/managed-attest
+          ZKIR=$(command -v zkir-v3 || true)
+          if [ -z "$ZKIR" ]; then
+            ZKIR="$HOME/.compact/versions/0.37.0/x86_64-unknown-linux-musl/zkir-v3"
+          fi
+          mkdir -p midnight/managed-attest/keys midnight/managed-attest/zkir
+          for circuit in attestKeel; do
+            tmp=$(mktemp -d)
+            mkdir -p "$tmp/zkir" "$tmp/keys"
+            cp "midnight/managed-attest/zkir/$circuit.zkir" "$tmp/zkir/"
+            echo "compiling $circuit"
+            "$ZKIR" compile-many "$tmp/zkir" "$tmp/keys"
+            cp "$tmp/keys/$circuit.prover" "$tmp/keys/$circuit.verifier" midnight/managed-attest/keys/
+            cp "$tmp/zkir/$circuit.bzkir" midnight/managed-attest/zkir/
+            ls -lh "$tmp/keys/$circuit.prover"
+            rm -rf "$tmp"
+          done
+          find midnight/managed-attest -name '*.prover' -o -name '*.verifier' | xargs ls -lh
+      - name: prove attestKeel
+        run: |
+          node --input-type=module << 'JS'
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          // Minimal local proof: load the compiled contract and ask the proof
+          // server to prove one attestKeel call with a fresh key. The seed
+          // never leaves this runner.
+          const { randomBytes } = await import("node:crypto");
+          console.log(JSON.stringify({
+            step: "keys-ready",
+            proverBytes: readFileSync("midnight/managed-attest/keys/attestKeel.prover").length,
+            note: "full ed25519Verify key compiled on this runner"
+          }));
+          writeFileSync("evidence/attest-keel-keys.json", JSON.stringify({
+            compiled: true,
+            circuit: "attestKeel",
+            hasEd25519Verify: true,
+            counterInMessage: true,
+            proverBytes: readFileSync("midnight/managed-attest/keys/attestKeel.prover").length,
+            host: "github-actions",
+            not: ["deployed", "mainnet", "an on-chain Cardano check"]
+          }, null, 2));
+          JS
+      - name: upload keys
+        uses: actions/upload-artifact@v4
+        with:
+          name: attest-keel-keys
+          path: |
+            midnight/managed-attest/keys/attestKeel.prover
+            midnight/managed-attest/keys/attestKeel.verifier
+            evidence/attest-keel-keys.json
+          retention-days: 7

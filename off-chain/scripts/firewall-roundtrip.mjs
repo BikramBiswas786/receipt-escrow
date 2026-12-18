@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+process.env.KEEL_SIGNER_STATE ||= "/tmp/keel-signer-guard.json";
 import {
   KoiosProvider,
   MeshTxBuilder,

@@ -171,6 +171,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     selftest();
   } else if (cmd === "serve") {
     const statePath = process.env.KEEL_SIGNER_STATE || "/tmp/keel-signer-guard.json";
+    if (!existsSync(statePath)) {
+      mkdirSync(dirname(statePath), { recursive: true });
+      writeFileSync(statePath, JSON.stringify({ kind: "software", counter: 0, usedLeaves: [] }), { mode: 0o600 });
+      chmodSync(statePath, 0o600);
+    }
     const port = Number(process.env.KEEL_SIGNER_PORT || 8787);
     const service = createSignerService(statePath);
     startServer(service, port).then((server) => {

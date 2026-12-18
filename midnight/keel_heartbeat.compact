@@ -25,8 +25,18 @@ constructor(vault: Bytes<32>, attester: Curve25519Point) {
   attesterPk = disclose(attester);
 }
 
-export pure circuit attestMessage(vault: Bytes<32>, digest: Bytes<32>, cardanoTx: Bytes<32>): Bytes<32> {
-  return keccak256<Vector<4, Bytes<32>>>([pad(32, "keel-attest"), vault, digest, cardanoTx]);
+export pure circuit wordOf(value: Uint<64>): Bytes<32> {
+  return keccak256<Uint<64>>(value);
+}
+
+export pure circuit attestMessage(vault: Bytes<32>, digest: Bytes<32>, cardanoTx: Bytes<32>, nextCount: Uint<64>): Bytes<32> {
+  return keccak256<Vector<5, Bytes<32>>>([
+    pad(32, "keel-attest"),
+    vault,
+    digest,
+    cardanoTx,
+    wordOf(nextCount)
+  ]);
 }
 
 // Prove knowledge of a seed bound to this vault. The seed stays off the
@@ -50,7 +60,8 @@ export circuit attestKeel(digest: Bytes<32>, cardanoTxIn: Bytes<32>, sig: Ed2551
   assert(d != default<Bytes<32>>, "empty digest");
   assert(tx != default<Bytes<32>>, "empty cardano tx");
   assert(pk == attesterPk, "attester");
-  const bound = attestMessage(vaultId, d, tx);
+  const next = attestations as Uint<64>;
+  const bound = attestMessage(vaultId, d, tx, next);
   assert(ed25519Verify<32>(bound, sig, pk), "signature");
   keelDigest = d;
   keelBound = bound;

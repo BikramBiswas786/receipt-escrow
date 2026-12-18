@@ -10,8 +10,10 @@
  * not linked. Compact still cannot verify an Ouroboros header.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { blake2b } from "@noble/hashes/blake2b";
 import { keccak_256 } from "@noble/hashes/sha3";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
+import { SLOT_CONFIG_NETWORK, slotToBeginUnixTime } from "@meshsdk/core";
 
 const FIREWALL = "6a952eb45a1c2ed0fccabaf78b1cd9fbbf77f6c07c3cd2101eb3e201";
 const evidence = JSON.parse(readFileSync(new URL("../../evidence/usable-open.json", import.meta.url), "utf8"));
@@ -28,6 +30,40 @@ function concat(...parts) {
 function midnightBound(firewallHash, digestHex) {
   const vault = hexToBytes(firewallHash.padEnd(64, "0").slice(0, 64));
   return bytesToHex(keccak_256(concat(vault, hexToBytes(digestHex))));
+}
+
+function u8be(value, size) {
+  const out = new Uint8Array(size);
+  let n = BigInt(value);
+  for (let i = size - 1; i >= 0; i -= 1) {
+    out[i] = Number(n & 0xffn);
+    n >>= 8n;
+  }
+  return out;
+}
+function recoverDigest(vkey, lovelace, start, index) {
+  return bytesToHex(
+    blake2b(
+      concat(Uint8Array.of(0x00, 0x00, 0x00), hexToBytes(vkey), u8be(lovelace, 8), u8be(start, 8), u8be(index, 1)),
+      { dkLen: 32 },
+    ),
+  );
+}
+
+async function digestFromTx(hash) {
+  const info = await koios("tx_info", { _tx_hashes: [hash], _inputs: true, _scripts: true });
+  const tx = Array.isArray(info) ? info[0] : null;
+  if (!tx) throw new Error("recovery tx missing");
+  const script = (tx.plutus_contracts || []).find((item) => item?.input?.redeemer?.datum?.value?.constructor === 2);
+  if (!script) throw new Error("recovery redeemer missing");
+  const datum = script.input.datum.value.fields;
+  const redeemer = script.input.redeemer.datum.value.fields;
+  const beneficiary = datum[8].fields[0].bytes;
+  const index = Number(redeemer[0].int);
+  const spent = (tx.inputs || []).find((input) => input.payment_addr?.cred === FIREWALL);
+  if (!spent) throw new Error("firewall input missing");
+  const start = slotToBeginUnixTime(Number(tx.invalid_before), SLOT_CONFIG_NETWORK.preprod);
+  return recoverDigest(beneficiary, BigInt(spent.value), start, index);
 }
 
 async function koios(path, body) {
@@ -51,13 +87,14 @@ async function midnight(url, address) {
   const state = data?.data?.contract?.state || "";
   return {
     present: Boolean(data?.data?.contract),
-    storesBound: state.includes(evidence.midnightBound),
-    storesDigest: state.includes(evidence.keelDigest),
+    storesBound: state.includes(midnightBound(FIREWALL, rebuiltDigest)),
+    storesDigest: state.includes(rebuiltDigest),
     stateBytes: state.length / 2,
   };
 }
 
-const bound = midnightBound(FIREWALL, evidence.keelDigest);
+const rebuiltDigest = await digestFromTx(evidence.recover);
+const bound = midnightBound(FIREWALL, rebuiltDigest);
 const status = await koios("tx_status", { _tx_hashes: [evidence.recover, evidence.lock] });
 const confirmed = Object.fromEntries(status.map((row) => [row.tx_hash, row.num_confirmations > 0]));
 const info = await koios("tx_info", { _tx_hashes: [evidence.recover] });
@@ -66,6 +103,7 @@ const tx = Array.isArray(info) ? info[0] : null;
 const midnightTargets = [
   ["mode1-preview", "https://indexer.preview.shielded.tools/api/v4/graphql", "f125cd8d14d0d13f43e779508ad74a026401c123f09e7493de87a94122a8561c"],
   ["hybrid7-preprod", "https://indexer.preprod.shielded.tools/api/v4/graphql", "4118b4ae33b7092e817143d19490154e5f6f893f31ba1b0fc2c0dcdc0a446d4d"],
+  ["keel-attest-public-preview", "https://indexer.preview.midnight.network/api/v4/graphql", "1081b7b09afaad53efc048aa5225c3a7cc50d0d1d9536dc219da191bc2b79e59"],
 ];
 const midnightChecks = [];
 for (const [name, url, address] of midnightTargets) {
@@ -80,8 +118,12 @@ const report = {
     lockConfirmed: Boolean(confirmed[evidence.lock]),
     recoverBlock: tx?.block_height ?? null,
     recomputedBound: bound,
-    matchesEvidence: bound === evidence.midnightBound,
-    formula: "keccak256(pad32(firewallHash) || keelDigest)",
+    rebuiltDigest,
+    rebuiltMatchesFile: rebuiltDigest === evidence.keelDigest,
+    matchesEvidence: rebuiltDigest === evidence.keelDigest && bound === evidence.midnightBound,
+    formula: "blake2b(00 00 00 || beneficiary || lovelace || validity-start || leaf) taken from the Cardano tx, then keccak256(pad32(firewall) || digest)",
+    signatureCheckedOnChain: false,
+    counterInSignedMessage: false,
   },
   midnightToCardano: {
     checked: midnightChecks,

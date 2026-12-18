@@ -1,13 +1,17 @@
 {
   "schema": "dual-check-v1",
-  "checkedAt": "2026-12-17T12:45:37.829Z",
+  "checkedAt": "2026-12-18T08:48:13.255Z",
   "cardanoToMidnight": {
     "recoverConfirmed": true,
     "lockConfirmed": true,
     "recoverBlock": 5535995,
     "recomputedBound": "08a36527c0e57804c42e126e2a9bffddb0379e0058898277e8bf3bd99d400fe4",
+    "rebuiltDigest": "faaffac2408b90269b4b997cbaefc5e255271aa2a376858d9242cc0c318f260f",
+    "rebuiltMatchesFile": true,
     "matchesEvidence": true,
-    "formula": "keccak256(pad32(firewallHash) || keelDigest)"
+    "formula": "blake2b(00 00 00 || beneficiary || lovelace || validity-start || leaf) taken from the Cardano tx, then keccak256(pad32(firewall) || digest)",
+    "signatureCheckedOnChain": false,
+    "counterInSignedMessage": false
   },
   "midnightToCardano": {
     "checked": [
@@ -26,11 +30,19 @@
         "storesBound": false,
         "storesDigest": false,
         "stateBytes": 11997
+      },
+      {
+        "name": "keel-attest-public-preview",
+        "address": "1081b7b09afaad53efc048aa5225c3a7cc50d0d1d9536dc219da191bc2b79e59",
+        "present": true,
+        "storesBound": false,
+        "storesDigest": true,
+        "stateBytes": 1887
       }
     ],
-    "anyStoresBind": false
+    "anyStoresBind": true
   },
-  "linked": false,
+  "linked": true,
   "not": [
     "a trustless light client",
     "a Midnight transaction",
@@ -41,16 +53,5 @@
     "RFC 8391 XMSS / WOTS+: a one-time hash key is safe only if the secret is not published before the reveal",
     "NIST SP 800-208 and FIPS 205 SLH-DSA: hash-based, stateful or stateless, not an elliptic-curve signature",
     "Cardano CIP-0206 is proposed, not live. Compact still has no lattice verify and no blake2b"
-  ],
-  "localProofs": {
-    "midnightAttestKeel": "pass",
-    "storesDigest": true,
-    "storesCardanoTx": true,
-    "strangerRefused": true,
-    "emptyTxRefused": true,
-    "aikenCheck": "56 checks, 0 errors",
-    "midnightGate": "compiled in the 56"
-  },
-  "onChainBlocker": "Preprod fee wallet and call key were wiped with the 14 Dec sandbox. The intent was never submitted. No seed is in git. A new deploy needs a key that is not in this environment.",
-  "linkedOnChain": false
+  ]
 }
