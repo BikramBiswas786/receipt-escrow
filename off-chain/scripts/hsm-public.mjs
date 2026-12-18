@@ -2,7 +2,7 @@
 // qvitrn-hsm holds the PIN and the token. qvitrn-app only has the socket.
 // A host that cannot enter a second uid exits 2.
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, readFileSync, writeFileSync, accessSync, constants } from "node:fs";
+import { accessSync, chmodSync, constants, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -72,7 +72,7 @@ const pinArgs = help.stdout.includes("pin-source") || help.stderr.includes("pin-
   : ["--pin", pin];
 const env = { ...process.env, HOME: root, SOFTHSM2_CONF: `${root}/private/softhsm2.conf` };
 const run = (args) => {
-  const result = spawnSync("runuser", ["-u", hsm, "--", ...args], { env, encoding: "utf8" });
+  const result = spawnSync("runuser", ["--preserve-environment", "-u", hsm, "--", ...args], { env, encoding: "utf8" });
   if (result.status !== 0) {
     const text = `${result.stderr || result.stdout || ""}`.split(pin).join("[redacted]").split(soPin).join("[redacted]");
     throw new Error(text.slice(0, 400));
@@ -82,7 +82,7 @@ run([util, "--init-token", "--free", "--label", "keel-hsm", "--so-pin", soPin, "
 let generated = false;
 let last = "";
 for (const keyType of ["EC:ed25519", "EC:edwards25519"]) {
-  const result = spawnSync("runuser", ["-u", hsm, "--", tool, "--module", lib, "--login", ...pinArgs, "--token-label", "keel-hsm", "--keypairgen", "--key-type", keyType, "--id", "21", "--label", "keel-hsm-ed25519", "--usage-sign", "--sensitive", "--private"], { env, encoding: "utf8" });
+  const result = spawnSync("runuser", ["--preserve-environment", "-u", hsm, "--", tool, "--module", lib, "--login", ...pinArgs, "--token-label", "keel-hsm", "--keypairgen", "--key-type", keyType, "--id", "21", "--label", "keel-hsm-ed25519", "--usage-sign", "--sensitive", "--private"], { env, encoding: "utf8" });
   if (result.status === 0) { generated = true; break; }
   last = `${result.stderr || result.stdout || ""}`.split(pin).join("[redacted]");
 }
@@ -90,12 +90,32 @@ if (!generated) throw new Error(last.slice(0, 400));
 run([tool, "--module", lib, "--login", ...pinArgs, "--token-label", "keel-hsm", "--read-object", "--type", "pubkey", "--id", "21", "--output-file", `${root}/public/pub.pem`]);
 spawnSync("chmod", ["0444", `${root}/public/pub.pem`]);
 
+function expose(file) {
+  const resolved = spawnSync("readlink", ["-f", file], { encoding: "utf8" }).stdout.trim() || file;
+  const parts = resolved.split("/").filter(Boolean);
+  let cur = "";
+  for (const part of parts.slice(0, -1)) {
+    cur += `/${part}`;
+    spawnSync("chmod", ["a+x", cur]);
+  }
+  spawnSync("chmod", ["a+r", resolved]);
+}
 const daemonPath = fileURLToPath(new URL("./hsm-daemon.mjs", import.meta.url));
 const clientPath = fileURLToPath(new URL("./hsm-client.mjs", import.meta.url));
-const daemon = spawn("runuser", ["-u", hsm, "--", "node", daemonPath], {
+expose(process.execPath);
+expose(daemonPath);
+expose(clientPath);
+let walk = fileURLToPath(new URL("../../", import.meta.url));
+const { dirname } = await import("node:path");
+while (walk !== "/") {
+  spawnSync("chmod", ["a+x", walk]);
+  walk = dirname(walk);
+}
+const logFd = openSync("/tmp/hsm-daemon.log", "w");
+const daemon = spawn("runuser", ["--preserve-environment", "-u", hsm, "--", "node", daemonPath], {
   env: { ...env, HSM_MODULE: lib, HSM_TOOL: tool, HSM_PIN_FILE: `${root}/private/pin`, HSM_SOCK: `${root}/sign.sock`, HSM_KEY_ID: "21" },
   detached: true,
-  stdio: "ignore",
+  stdio: ["ignore", logFd, logFd],
 });
 daemon.unref();
 let up = false;
@@ -103,14 +123,17 @@ for (let i = 0; i < 40 && !up; i += 1) {
   await sleep(150);
   up = spawnSync("test", ["-S", `${root}/sign.sock`]).status === 0;
 }
-if (!up) throw new Error("signer socket did not appear");
+if (!up) {
+  const log = readFileSync("/tmp/hsm-daemon.log", "utf8").split(pin).join("[redacted]").slice(-500);
+  throw new Error(`signer socket did not appear: ${log}`);
+}
 spawnSync("chgrp", [app, `${root}/sign.sock`]);
 spawnSync("chmod", ["0660", `${root}/sign.sock`]);
 spawnSync("chgrp", [app, root]);
 spawnSync("chmod", ["0710", root]);
 
 const message = "keel-public-signer";
-const client = spawnSync("runuser", ["-u", app, "--", "node", clientPath, message], {
+const client = spawnSync("runuser", ["--preserve-environment", "-u", app, "--", "node", clientPath, message], {
   encoding: "utf8",
   env: { PATH: process.env.PATH, HOME: "/var/lib/qvitrn-app", HSM_SOCK: `${root}/sign.sock` },
 });
