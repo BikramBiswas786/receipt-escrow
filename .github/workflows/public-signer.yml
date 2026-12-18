@@ -1,0 +1,29 @@
+name: public signer
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - off-chain/scripts/hsm-public.mjs
+      - off-chain/scripts/hsm-daemon.mjs
+      - off-chain/scripts/hsm-client.mjs
+      - .github/workflows/public-signer.yml
+permissions:
+  contents: read
+jobs:
+  signer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: softhsm and opensc
+        run: sudo apt-get update && sudo apt-get install -y softhsm2 opensc openssl
+      - name: application user cannot read the PIN
+        run: node off-chain/scripts/hsm-public.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hsm-public
+          path: evidence/hsm-public.json
+          retention-days: 7

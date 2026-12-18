@@ -1,5 +1,6 @@
 // Application side. It does not know the PIN, the module, or the token path.
 import { connect } from "node:net";
+import { pathToFileURL } from "node:url";
 
 const SOCK = process.env.HSM_SOCK || "/var/lib/qvitrn-hsm/sign.sock";
 
@@ -22,7 +23,7 @@ export function sign(message) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const message = process.argv[2] || "keel-hsm-boundary";
   const body = await sign(message);
   process.stdout.write(`${JSON.stringify({ ok: body.ok, bytes: body.bytes, signatureHex: body.signatureHex })}\n`);

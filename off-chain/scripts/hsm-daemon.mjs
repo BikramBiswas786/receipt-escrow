@@ -53,5 +53,6 @@ const server = createServer((socket) => {
 });
 
 server.listen(SOCK, () => {
-  chmodSync(SOCK, 0o666);
+  const mode = process.env.HSM_SOCK_MODE ? Number(process.env.HSM_SOCK_MODE) : 0o600;
+  chmodSync(SOCK, mode);
 });

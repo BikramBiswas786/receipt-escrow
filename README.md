@@ -86,6 +86,8 @@ just frontend
 
 Open `http://127.0.0.1:8080/`. The page reads public preprod Koios. Set `KOIOS_URL` or `BLOCKFROST_PROJECT_ID` in [off-chain/.env.example](off-chain/.env.example) only if you want a different provider.
 
+The seat ceremony and the signer, for a normal Linux root, are in [docs/PUBLIC.md](docs/PUBLIC.md). Both refuse a host that cannot create a second user.
+
 ## Preprod
 
 The entry is the shield deployed after the output check. Family `6b65656c` (`keel`) and version 1 are datum labels on that one script. The issuer is the authorizer, which is the project payment key. The preimage is not in the repository. 15 tADA, closed until 2026-12-27 19:27 UTC.
