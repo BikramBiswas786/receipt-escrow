@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { createVaultKeys, exportPublic, noteUsed } from "./firewall-lib.mjs";
+import { signWithModule } from "./pkcs11-adapter.mjs";
 
 export function bump(counter) {
   if (!Number.isInteger(counter) || counter < 0) throw new Error("counter is not a count");
@@ -53,7 +54,21 @@ export function openForMode(heartbeats = 8) {
         { code: "SOFTWARE_REFUSED" },
       );
     }
-    return openPkcs11();
+    if (!process.env.KEEL_PKCS11_PIN) {
+      throw Object.assign(new Error("KEEL_PKCS11_PIN is unset. No signature was produced."), { code: "PKCS11_PIN" });
+    }
+    return {
+      kind: "pkcs11",
+      sign(message) {
+        return signWithModule({
+          module: process.env.KEEL_PKCS11_MODULE,
+          pin: process.env.KEEL_PKCS11_PIN,
+          id: process.env.KEEL_PKCS11_ID || "01",
+          message: Buffer.from(message),
+          tool: process.env.KEEL_PKCS11_TOOL || "pkcs11-tool",
+        });
+      },
+    };
   }
   return openSoftware(heartbeats);
 }

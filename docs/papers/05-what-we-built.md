@@ -17,11 +17,11 @@ Q-VITRN is a hybrid asset and token standard on Midnight. Keel is a one-time has
 
 ## 2. The three items that could change
 
-**The Preprod network word.** The source sets the network name in the constructor and checks it. A deploy gate now refuses a constructor word that does not match the named target, so a Preprod deploy cannot be given the Preview word. The copies already on Preprod cannot be edited. They still carry the old word. The official Preprod RPC and indexer were retired; a new deploy needs a Blockfrost Preprod token and a funded wallet, and the faucet requires a captcha. That deploy has not been made.
+**The Preprod network word.** A new disposable Preprod wallet exists, outside git. Its unshielded address is in `evidence/preprod-fee-address.json`. The public Preprod indexer and RPC at shielded.tools answer, so this deploy does not need a Blockfrost token. The constructor word for that deploy is `midnight-preprod`. The copies already on Preprod cannot be edited. The new deploy waits on one faucet drop to that address.
 
-**The 2-of-3 committee.** Distinct keys were already required. A production assemble now also requires three ceremony ids. One script run is refused. Three calls to `generateMember`, each with its own id, assemble. The historical hybrid-7 keys were one run and one operator. The new gate does not rewrite that history and does not create three people.
+**The 2-of-3 committee.** Three separate processes each called `generateMember` with its own ceremony id, and `assembleCommittee` accepted them. One script run was refused in the same check. The public record is `evidence/committee-three-ceremonies.json` in qvitrn-mode1. Signing keys stayed outside git. This is three ceremonies and one operator. It does not rewrite the historical hybrid-7 keys and it does not create three people.
 
-**The signer.** `KEEL_SIGNER_MODE=production` refuses the software signer. The PKCS#11 path still refuses when no module is configured. SoftHSM could not be installed in this environment, so the hardware path has not been exercised here. This is not an HSM and not a FIPS 140-3 certification.
+**The signer.** Production mode calls `C_Sign` through `pkcs11-tool`. SoftHSM 2.6.1 produced an ECDSA signature on P-256, and OpenSSL verified it. The private key object is marked never extractable. SoftHSM is a software token. This is not a YubiHSM, not CloudHSM, and not a FIPS 140-3 certification. With no module configured, production mode still refuses the software signer.
 
 ## 3. The `.env`
 
@@ -41,4 +41,4 @@ What does not survive is a price on the math. The project should not sell "post-
 
 ## 5. What is still not claimed
 
-The Compact proof is an elliptic-curve zk-SNARK. There is no on-chain lattice verify. The historical hybrid-7 committee is one operator. There is no HSM. The old Preprod copies are unchanged. This is not mainnet and not a bridge.
+The Compact proof is an elliptic-curve zk-SNARK. There is no on-chain lattice verify. The historical hybrid-7 committee is one operator. SoftHSM is a software token, not an HSM and not FIPS 140-3. The old Preprod copies are unchanged until the new wallet is funded. This is not mainnet and not a bridge.

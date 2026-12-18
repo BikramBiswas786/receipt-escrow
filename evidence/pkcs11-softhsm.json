@@ -1,0 +1,16 @@
+{
+  "module": "SoftHSM 2.6.1",
+  "call": "C_Sign via pkcs11-tool, then the project adapter",
+  "mechanism": "ECDSA",
+  "curve": "prime256v1",
+  "verified": true,
+  "verifier": "openssl pkeyutl -verify",
+  "signatureBytes": 64,
+  "token": "SoftHSM is a software token. The private key object is marked never extractable.",
+  "not": [
+    "YubiHSM",
+    "CloudHSM",
+    "FIPS 140-3",
+    "NIST SP 800-208 certification"
+  ]
+}
