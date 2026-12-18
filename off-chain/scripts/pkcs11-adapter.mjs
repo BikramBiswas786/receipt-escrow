@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export function signWithModule({ module, pin, id = "01", message, tool = "pkcs11-tool" }) {
+export function signWithModule({ module, pin, id = "01", message, tool = "pkcs11-tool", mechanism = "ECDSA" }) {
   if (!module) {
     throw Object.assign(new Error("KEEL_PKCS11_MODULE is unset. Refusing a software fallback."), {
       code: "PKCS11_REQUIRED",
@@ -39,7 +39,7 @@ export function signWithModule({ module, pin, id = "01", message, tool = "pkcs11
         "--id",
         id,
         "--mechanism",
-        "ECDSA",
+        mechanism,
         "--input-file",
         input,
         "--output-file",

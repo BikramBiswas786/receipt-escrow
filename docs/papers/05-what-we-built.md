@@ -21,7 +21,7 @@ Q-VITRN is a hybrid asset and token standard on Midnight. Keel is a one-time has
 
 **The 2-of-3 committee.** Three separate processes each called `generateMember` with its own ceremony id, and `assembleCommittee` accepted them. One script run was refused in the same check. The public record is `evidence/committee-three-ceremonies.json` in qvitrn-mode1. Signing keys stayed outside git. This is three ceremonies and one operator. It does not rewrite the historical hybrid-7 keys and it does not create three people.
 
-**The signer.** Production mode calls `C_Sign` through `pkcs11-tool`. SoftHSM 2.6.1 produced an ECDSA signature on P-256, and OpenSSL verified it. The private key object is marked never extractable. SoftHSM is a software token. This is not a YubiHSM, not CloudHSM, and not a FIPS 140-3 certification. With no module configured, production mode still refuses the software signer.
+**The signer.** Production mode calls `C_Sign` through `pkcs11-tool` and refuses the software signer when `KEEL_PKCS11_MODULE` is unset. SoftHSM 2.6.1 advertises `EDDSA`. An `EC_EDWARDS` key labeled `keel-ed25519` was generated inside the token (`EC:edwards25519`; this OpenSC build rejects the name `EC:ed25519`). `C_Sign` with mechanism `EDDSA` returned a 64-byte signature. OpenSSL 3, outside the module, verified it as Ed25519. The private key object is sensitive, always sensitive, and never extractable, and a read of the private object wrote no key bytes. The earlier P-256 ECDSA check still stands in `evidence/pkcs11-softhsm.json`. The Ed25519 check is `evidence/pkcs11-ed25519.json`. SoftHSM is a software token. This is not a YubiHSM, not CloudHSM, and not a FIPS 140-3 certification.
 
 ## 3. The `.env`
 

@@ -31,7 +31,7 @@ A replacement script, `continuity_owned.ak`, requires the owner key in addition 
 - The Winternitz leaf is a one-time hash key. RFC 8391 (XMSS) and NIST SP 800-208 describe why a one-time hash key is unsafe if its secret is published before the reveal, and why reuse is fatal. Keel enforces the used-mask on chain for the leaf index; it does not enforce that the operator never published the seed.
 - Cardano CIP-0206 (post-quantum signatures) is a proposal, not live. Keel does not use it.
 - The ML-DSA-65 key is generated and signed off chain with `@noble/post-quantum`. The chain stores only the Blake2b commit. A verifier that checked the lattice signature would be a different contract.
-- The software signer is labeled "software". The PKCS#11 boundary refuses to sign when no module is configured. This is not an HSM and not a FIPS 140-3 certification.
+- The software signer is labeled "software". Production mode refuses it. SoftHSM 2.6.1 performed an Ed25519 `C_Sign` (`EDDSA`, 64 bytes) and OpenSSL verified it outside the module. The private key is never extractable. SoftHSM is a software token. This is not an HSM and not a FIPS 140-3 certification.
 - A leaf counter persisted outside the process refuses a rolled-back count. Signing scripts that set `KEEL_SIGNER_STATE` advance it. A failed note does not.
 
 ## 4. The 25 tADA vault and the other firewall output

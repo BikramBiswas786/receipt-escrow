@@ -66,6 +66,7 @@ export function openForMode(heartbeats = 8) {
           id: process.env.KEEL_PKCS11_ID || "01",
           message: Buffer.from(message),
           tool: process.env.KEEL_PKCS11_TOOL || "pkcs11-tool",
+          mechanism: process.env.KEEL_PKCS11_MECHANISM || "ECDSA",
         });
       },
     };
