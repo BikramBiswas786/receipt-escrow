@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-18T22:21:44.552Z",
+  "mechanism": "EDDSA",
+  "curve": "Ed25519",
+  "signatureBytes": 64,
+  "applicationVerified": true,
+  "verifier": "openssl pkeyutl, using only the public key and the socket signature",
+  "applicationSawPin": false,
+  "exportOperation": "refused",
+  "uidMap": "0          0          1",
+  "rootCanReadPinFile": true,
+  "publicKeySha256": "0c9aa9cfb4ecbae1905fdd5c33e1a6cf76c504319193692742c2fbbaffb6fb01",
+  "module": "SoftHSM 2.6.1 in a separate process",
+  "note": "The application process is started with only the socket path. It cannot ask the signer to export a key. This kernel maps only uid 0, so the operator can still open the PIN file. There is no TPM and no USB module.",
+  "not": [
+    "YubiHSM",
+    "CloudHSM",
+    "FIPS 140-3",
+    "hardware module present",
+    "second uid"
+  ]
+}
