@@ -28,7 +28,7 @@ When Cardano ships a lattice verify and Midnight ships a lattice or hash-based p
 
 1. Deploy `attestKeel` on Midnight Preprod and index one attestation against a live Keel recovery digest.
 2. A sponsor pool that submits the Cardano recover when silence hits. The watchtower classifies and refuses to broadcast without an injected submit hook.
-3. A PKCS#11 session whose key is generated on a hardware module, not SoftHSM.
+3. A PKCS#11 session whose key is generated on a hardware module. `KEEL_HSM_CLASS=hardware` already refuses a SoftHSM token. The hardware module is not plugged in. Not a certification.
 4. An external review of the hash-based recovery and the cross-chain hash bind. Not a certification.
 
 ## Not in this proposal

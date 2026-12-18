@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { assertHardwareClass, tokenReport } from "./hsm-class.mjs";
 
 const SOCK = process.env.HSM_SOCK || "/var/lib/qvitrn-hsm/sign.sock";
 const LIB = process.env.HSM_MODULE;
@@ -11,6 +12,9 @@ const TOOL = process.env.HSM_TOOL || "pkcs11-tool";
 const PIN = readFileSync(process.env.HSM_PIN_FILE, "utf8").trim();
 const ID = process.env.HSM_KEY_ID || "21";
 if (!LIB || !PIN) throw new Error("signer is missing its module or PIN file");
+if (process.env.KEEL_HSM_CLASS === "hardware" || process.env.HSM_CLASS === "hardware") {
+  assertHardwareClass(tokenReport({ module: LIB, tool: TOOL }));
+}
 
 mkdirSync(dirname(SOCK), { recursive: true });
 try { unlinkSync(SOCK); } catch { /* first start */ }

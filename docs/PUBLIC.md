@@ -16,4 +16,4 @@ sudo node scripts/committee/public-seats.mjs
 
 Three system users each keep a Schnorr signing key. The clerk assembles the verifying keys and the proofs. The clerk cannot open the key files. One user is refused.
 
-SoftHSM is a software token. These users are accounts on one machine, not three people in three cities. This is not a YubiHSM, not CloudHSM, and not FIPS 140-3. The historical hybrid-7 keys are unchanged. Not mainnet.
+SoftHSM is a software token. `KEEL_HSM_CLASS=hardware` refuses it. Three people do not share a machine: each runs `node scripts/committee/hold-seat.mjs`, and the coordinator assembles only the tickets. See [LAUNCH.md](LAUNCH.md). These users are accounts on one machine when you run the public commands above. That is not three people and not a FIPS 140-3 certificate. The historical hybrid-7 keys are unchanged. Not mainnet.

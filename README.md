@@ -86,7 +86,7 @@ just frontend
 
 Open `http://127.0.0.1:8080/`. The page reads public preprod Koios. Set `KOIOS_URL` or `BLOCKFROST_PROJECT_ID` in [off-chain/.env.example](off-chain/.env.example) only if you want a different provider.
 
-The seat ceremony and the signer, for a normal Linux root, are in [docs/PUBLIC.md](docs/PUBLIC.md). Both refuse a host that cannot create a second user.
+The seat ceremony and the signer, for a normal Linux root, are in [docs/PUBLIC.md](docs/PUBLIC.md). The launch gate and the funding ask are in [docs/LAUNCH.md](docs/LAUNCH.md). Both public commands refuse a host that cannot create a second user.
 
 ## Preprod
 
