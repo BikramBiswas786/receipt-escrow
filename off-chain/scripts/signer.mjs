@@ -45,6 +45,19 @@ export function openSoftware(heartbeats = 8) {
   return signer;
 }
 
+export function openForMode(heartbeats = 8) {
+  if (process.env.KEEL_SIGNER_MODE === "production") {
+    if (!process.env.KEEL_PKCS11_MODULE) {
+      throw Object.assign(
+        new Error("production mode refuses the software signer. Set KEEL_PKCS11_MODULE or leave the mode unset for tests."),
+        { code: "SOFTWARE_REFUSED" },
+      );
+    }
+    return openPkcs11();
+  }
+  return openSoftware(heartbeats);
+}
+
 export function openPkcs11() {
   const modulePath = process.env.KEEL_PKCS11_MODULE;
   if (!modulePath) {
@@ -124,6 +137,17 @@ function selftest() {
   if (previous === undefined) delete process.env.KEEL_PKCS11_MODULE;
   else process.env.KEEL_PKCS11_MODULE = previous;
   if (!refused) throw new Error("pkcs11 signed without a module");
+
+  process.env.KEEL_SIGNER_MODE = "production";
+  delete process.env.KEEL_PKCS11_MODULE;
+  let productionRefused = false;
+  try {
+    openForMode(4);
+  } catch (error) {
+    productionRefused = error.code === "SOFTWARE_REFUSED";
+  }
+  delete process.env.KEEL_SIGNER_MODE;
+  if (!productionRefused) throw new Error("production mode accepted the software signer");
 
   console.log(
     JSON.stringify(
