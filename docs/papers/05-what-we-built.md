@@ -1,7 +1,7 @@
 # What was built, and what still pays if the math becomes free
 
 **Status:** Preview and Preprod. Not mainnet. Not a bridge. Not end-to-end post-quantum.  
-**Date:** 18 December 2026.
+**Date:** 19 December 2026.
 
 ## Abstract
 
@@ -17,7 +17,7 @@ Q-VITRN is a hybrid asset and token standard on Midnight. Keel is a one-time has
 
 ## 2. The three items that could change
 
-**The Preprod network word.** A new disposable Preprod wallet exists, outside git. Its unshielded address is in `evidence/preprod-fee-address.json`. The public Preprod indexer and RPC at shielded.tools answer, so this deploy does not need a Blockfrost token. The constructor word for that deploy is `midnight-preprod`. The copies already on Preprod cannot be edited. The new deploy waits on one faucet drop to that address.
+**The Preprod network word.** The circuit checks the short word `preprod`, not `midnight-preprod`. Two new token-1 contracts on Preprod were deployed with that word and the indexer reads `networkName` back as `preprod`. The operable copy is `fb49dad0…`, deploy `00fa5d73…`, block 3896341. Its six verifier keys match the local compile of the source that asserts `chain == networkName`. The local token-1 vectors pass 9/9, including a refusal of `pad("preview")`. Register was not submitted: the Ed25519 prove was OOM-killed at 2.45 GB RSS on a 4 GB host, so issue was not submitted either. The copies already on Preprod were not edited. Public record: `evidence/preprod-network-word.json` in qvitrn-mode1.
 
 **The 2-of-3 committee.** Three separate processes each called `generateMember` with its own ceremony id, and `assembleCommittee` accepted them. One script run was refused in the same check. The public record is `evidence/committee-three-ceremonies.json` in qvitrn-mode1. Signing keys stayed outside git. This is three ceremonies and one operator. It does not rewrite the historical hybrid-7 keys and it does not create three people.
 
@@ -41,4 +41,4 @@ What does not survive is a price on the math. The project should not sell "post-
 
 ## 5. What is still not claimed
 
-The Compact proof is an elliptic-curve zk-SNARK. There is no on-chain lattice verify. The historical hybrid-7 committee is one operator. SoftHSM is a software token, not an HSM and not FIPS 140-3. The old Preprod copies are unchanged until the new wallet is funded. This is not mainnet and not a bridge.
+The Compact proof is an elliptic-curve zk-SNARK. There is no on-chain lattice verify. The historical hybrid-7 committee is one operator. SoftHSM is a software token, not an HSM and not FIPS 140-3. The new Preprod contracts store `preprod`; the old copies were not edited. Register and issue on the new copies were not indexed. This is not mainnet and not a bridge.
