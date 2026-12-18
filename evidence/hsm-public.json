@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-18T23:05:59.586Z",
+  "publicReady": true,
+  "uidMap": "0          0 4294967295",
+  "signerUid": 999,
+  "applicationUid": 997,
+  "mechanism": "EDDSA",
+  "curve": "Ed25519",
+  "signatureBytes": 64,
+  "applicationVerified": true,
+  "applicationCouldReadPin": false,
+  "publicKeySha256": "b92ae265730bd2ab33c98cbcf214fd20f7be1274054797639f9ea5c5bb01ddf0",
+  "module": "SoftHSM behind a socket the application user can write to and cannot read through",
+  "note": "Two system users on a normal Linux host. SoftHSM is still a software token. Not a YubiHSM, not CloudHSM, not FIPS 140-3.",
+  "not": [
+    "YubiHSM",
+    "CloudHSM",
+    "FIPS 140-3",
+    "hardware module"
+  ]
+}
