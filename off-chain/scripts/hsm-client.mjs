@@ -9,7 +9,10 @@ export function sign(message) {
     const socket = connect(SOCK);
     let buf = "";
     socket.on("data", (chunk) => { buf += chunk; });
-    socket.on("error", reject);
+    socket.on("error", (error) => {
+      const refused = error.code === "ECONNREFUSED" || error.code === "ENOENT";
+      reject(Object.assign(new Error(refused ? "the signer is not running" : error.message), { code: error.code || "SIGN" }));
+    });
     socket.on("end", () => {
       try {
         const body = JSON.parse(buf);
@@ -25,6 +28,11 @@ export function sign(message) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const message = process.argv[2] || "keel-hsm-boundary";
-  const body = await sign(message);
-  process.stdout.write(`${JSON.stringify({ ok: body.ok, bytes: body.bytes, signatureHex: body.signatureHex })}\n`);
+  try {
+    const body = await sign(message);
+    process.stdout.write(`${JSON.stringify({ ok: body.ok, bytes: body.bytes, signatureHex: body.signatureHex })}\n`);
+  } catch (error) {
+    process.stderr.write(`${error.message}\n`);
+    process.exit(1);
+  }
 }
