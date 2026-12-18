@@ -1,0 +1,12 @@
+{
+  "network": "github-actions",
+  "run": "50260860223",
+  "secondRun": "50261304069",
+  "circuit": "attestKeel",
+  "hasEd25519Verify": true,
+  "counterInMessage": true,
+  "proverBytes": 276839935,
+  "host": "GitHub Actions ubuntu-latest",
+  "note": "The 4 GB sandbox could not compile this key. The GitHub runner compiled it in about 70 seconds. The JS contract bindings did not load in the workflow; the key file itself is the artifact.",
+  "not": ["deployed on Midnight", "mainnet", "an on-chain Cardano verification"]
+}

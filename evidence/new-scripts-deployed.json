@@ -1,0 +1,10 @@
+{
+  "network": "cardano-preprod",
+  "tx": "c23c00021df35002fb363324517373a17ec91ffd3b151af424ce9340d065f4c7",
+  "confirmations": 2,
+  "continuityOwned": "30713f6bbfb7b004df2eb17228f51ef5d51b1dabf650a88020c90293",
+  "midnightGate": "69fb665e4bcbcd8ecf9b74cbb25d6018202ef15911000ff59f1b848f",
+  "lovelaceEach": 6000000,
+  "note": "Reference scripts only. No vault is open at these addresses.",
+  "not": ["mainnet", "a bridge"]
+}
