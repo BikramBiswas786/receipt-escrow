@@ -7,7 +7,7 @@ Two commands. Both refuse a host that cannot enter a second Unix user. The sandb
 sudo node off-chain/scripts/hsm-public.mjs
 ```
 
-The signer user holds the PIN and the SoftHSM token. The application user is started with the socket path only. It can ask for an Ed25519 signature. It cannot read the PIN. An export request is refused.
+The signer user holds the PIN and the SoftHSM token. The application user is started with the socket path only. One connection can ask for more than one Ed25519 signature. The signer does not close it between them. It cannot read the PIN. An export request is refused.
 
 ```bash
 # qvitrn-mode1, after npm ci
